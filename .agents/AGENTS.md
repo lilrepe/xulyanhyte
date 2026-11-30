@@ -36,6 +36,7 @@ This is the group assignment (BTL) for course **ET4500E, Medical Image Processin
 The research plan is `docs/HC18_RESEARCH_PLAN.md`, written in Vietnamese. Read it before designing anything. Its key points:
 
 - **Hard constraint from the instructor:** no deep learning. That rules out CNNs, Transformers and Mamba/state-space models, and also features taken from pretrained networks. Allowed: classical image processing, classical ML (Random Forest, Extra Trees, LightGBM, CatBoost) and geometric optimization. The instructor's goal is that every step can be explained.
+- **Comparison models are the exception (decided 2026-12-01, instructor agreed):** the group's model must stay DL-free, but it is compared against unrestricted SOTA models (nnU-Net v2, U-Net, DAG V-Net, SAMUS, MedSAM, FetalCLIP). Those live only in `compare/` with their own environment and must never be imported from `src/hc18`. They must use the same `configs/splits/folds_v1.csv` folds and the same `hc18.eval` metrics. See `papers.md` section 4.
 - **Baseline to beat:** van den Heuvel et al., PLoS ONE 2018 (System C): Haar features → Random Forest → Hough (head centre) → dynamic programming in polar coordinates → ellipse fit. On the 335 test images it scores ADF 2.8 ± 3.3 mm, HD 2.0 ± 1.6 mm and Dice 97.0 ± 2.8%. Most of its error comes from trimester-1 cases and a few gross failures.
 - **Deep-learning SOTA on HC18:** about 1.75–1.97 mm MAE. Do not claim "beats SOTA" unless the opponent, dataset and protocol have been verified as equivalent.
 

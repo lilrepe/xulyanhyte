@@ -5,6 +5,9 @@ Ngày tổng hợp: 01/12/2026. Gồm ba phần:
 1. [Agent Claude tìm](#1-agent-claude-tìm)
 2. [Codex tìm](#2-codex-tìm) (`gpt-6.2-sol`, effort medium, chạy độc lập)
 3. [Audit](#3-audit): đối chiếu, sửa lỗi, danh sách chốt. **Khi trích dẫn, chỉ dùng số liệu theo phần 3.**
+4. [Đối thủ cho sweep](#4-đối-thủ-cho-sweep-không-giới-hạn-được-dùng-dl): model không giới hạn (được dùng DL) sẽ chạy thật để so với model của nhóm
+
+**HC18 là gì?** Bộ dữ liệu công khai của [HC18 Grand Challenge](https://hc18.grand-challenge.org/) (Radboud, 2018): 999 ảnh siêu âm 2D đầu thai nhi có nhãn (đường viền ellipse và HC tính bằng mm) và 335 ảnh test bị ẩn nhãn, phải nộp lên trang cuộc thi để biết điểm. Vì mọi bài dùng chung bộ này, kết quả trên 335 ảnh test chính thức so sánh trực tiếp được với nhau.
 
 Ký hiệu: **ADF** = sai số tuyệt đối HC (mm); **DF** = sai số có dấu (mm); **DSC** = Dice (%); **HD** = Hausdorff (mm).
 
@@ -121,7 +124,7 @@ Mức tin cậy: ✅ mình đã đối chiếu với nguồn gốc · 🔶 hai b
 | Bác sĩ/người đo thứ hai (T1 / T2 / T3) | test | 1,8 / 3,7 / 5,4 | – | – | – | ✅ |
 | Zumarsyah 2024 | train 999 (tinh chỉnh trên cùng ảnh) | 7,24 | – | 93 | 3,88 | ✅ abstract |
 
-**Deep learning (chỉ để tham chiếu, không đưa vào `src/`):**
+**Deep learning, số đã công bố** (các model có code sẽ được chạy lại thật trong `compare/`, xem phần 4):
 
 | Phương pháp | ADF | Tin cậy | Ghi chú |
 |---|---|---|---|
@@ -142,7 +145,9 @@ Câu viết an toàn cho báo cáo: *"Các phương pháp deep learning đánh g
 
 **Chưa kiểm tra số liệu** (⚪ hoặc 🔶): Carneiro, Jardim, Ni, Yang X., Namburete, Chen, Li P., Skeika, Al-Bander, Rong, RDHCformer, Sobhaninia, Zhang J., Rajinikanth (Dice), và nhóm arXiv.
 
-### 3.4 Baseline nên cài vào `src/` để sweep
+### 3.4 Baseline cổ điển nên cài vào `src/` để sweep
+
+Đây là các đối thủ **cùng điều kiện** (không DL). Đối thủ không giới hạn nằm ở phần 4.
 
 **Chưa baseline nào dưới đây được cài đầy đủ.** Chúng chạy cùng 5 fold (`configs/splits/folds_v1.csv`) với model của nhóm.
 
@@ -160,3 +165,49 @@ Quy tắc so sánh:
 - Ghi rõ là **bản cài lại**; kết quả CV nội bộ không thay cho số đã công bố trên test.
 - Baseline không cần huấn luyện cần một nhánh riêng trong `pipeline/runner.py` (hiện runner luôn huấn luyện bộ phân loại pixel).
 - Khi cài xong, gom vào `configs/grids/compare_baselines.yaml` và chạy bằng `bash scripts/run_grid.sh`.
+
+## 4. Đối thủ cho sweep (không giới hạn, được dùng DL)
+
+Quyết định của nhóm (01/12/2026):
+
+- **Model của nhóm:** không deep learning, nằm trong `src/hc18`.
+- **Đối thủ:** không giới hạn, chọn các model mạnh nhất có code chạy được.
+- **Giáo viên đồng ý:** *"Nên có so sánh model của em (không dùng DL) với các model SOTA (không có limit)"*.
+- **Chỗ đặt code:** đối thủ chạy trong thư mục riêng **`compare/`**, có môi trường riêng (torch, GPU). `src/hc18` vẫn không có DL; test `test_no_deep_learning_imports_in_src` chỉ quét `src/`.
+
+### 4.1 Danh sách đối thủ
+
+Chỉ chọn model **có code công khai**. Các repo đã được kiểm tra tồn tại qua GitHub API ngày 01/12/2026. Paper không có code (Hekal, FDB-Net, Fiorentino...) chỉ so bằng số đã công bố (mục 3.3).
+
+| Nhóm | Model | Code | Vì sao chọn | Số công bố trên HC18 |
+|---|---|---|---|---|
+| A, bắt buộc | **nnU-Net v2**, cấu hình 2D (thử thêm preset ResEnc) | [MIC-DKFZ/nnUNet](https://github.com/MIC-DKFZ/nnUNet), Apache-2.0 | Chuẩn mạnh nhất cho phân vùng y tế, tự cấu hình. Nhiều bài "SOTA" khó thắng nó khi chạy đúng cách | Chưa có bài HC18 đã kiểm tra |
+| A | **U-Net + fit ellipse** (encoder ResNet34 pretrained ImageNet) | [segmentation_models.pytorch](https://github.com/qubvel-org/segmentation_models.pytorch), MIT | Baseline DL cơ bản, nhẹ, dễ giải thích | Nhiều biến thể khoảng 1,9–2,3 mm |
+| A | **DAG V-Net** | [xiaojinmao-code/DAG-V-Net](https://github.com/xiaojinmao-code/DAG-V-Net) (có `main.py`, `model/`; **chưa có license**) | Bài chuyên cho HC18, có code; chạy lại để đối chiếu với số công bố | ADF 1,77±1,69 ✅ |
+| B, foundation | **SAMUS** (SAM cho siêu âm) | [xianlin7/SAMUS](https://github.com/xianlin7/SAMUS), MIT | SAM tinh chỉnh riêng cho siêu âm | Chưa có |
+| B | **MedSAM** (tinh chỉnh) | [bowang-lab/MedSAM](https://github.com/bowang-lab/MedSAM), Apache-2.0 | Foundation model y tế phổ biến nhất | Chưa có |
+| B | **FetalCLIP**: encoder + đầu phân vùng (probing) | [BioMedIA-MBZUAI/FetalCLIP](https://github.com/BioMedIA-MBZUAI/FetalCLIP) (có `zero_shot_hc18/`; license chưa rõ) | Foundation model chuyên siêu âm thai | Bài chỉ báo DSC ở chế độ probing, chưa có HC |
+| C, tùy chọn | USFM | [openmedlab/USFM](https://github.com/openmedlab/USFM) (license chưa rõ) | Foundation model siêu âm tổng quát | Chưa có |
+
+Lưu ý:
+
+- **SAM/MedSAM/SAMUS cần prompt** (box hoặc điểm). Để so công bằng với hệ thống tự động, prompt phải **tự sinh**, ví dụ box toàn ảnh hoặc box từ một detector. Không dùng box lấy từ nhãn.
+- **License:** DAG V-Net, FetalCLIP, USFM chưa ghi license rõ. Chỉ chạy để so sánh, không chép code vào repo; ghi nguồn trong báo cáo.
+- **Ellipse và HC:** mọi model DL xuất mask → fit ellipse **bằng cùng hàm** `hc18.geometry.ellipse_fit.fit_direct` → HC bằng Ramanujan. Như vậy phần khác nhau chỉ là bước phân vùng.
+
+### 4.2 Giao thức so sánh
+
+1. **5 fold nội bộ** (`configs/splits/folds_v1.csv`), chung cho mọi model.
+   - Model DL train trên 4 fold, dự đoán fold còn lại.
+   - Tinh chỉnh chỉ trên phần train của từng fold.
+   - Đây là bảng so sánh chính, có phân tích theo tam cá nguyệt.
+2. **Tập test chính thức** (335 ảnh, nộp grand-challenge): chỉ nộp **model chốt** của nhóm và **1–2 đối thủ mạnh nhất** (ví dụ nnU-Net). Mục đích là đặt cạnh số đã công bố ở mục 3.3.
+3. **Cùng một bộ metric:** đánh giá bằng `hc18.eval` (ADF, DF, median, P95, Dice, HD, tỉ lệ thất bại, thời gian chạy). Đối thủ ghi dự đoán theo cùng định dạng JSON ellipse như `src/hc18`.
+4. **Báo cáo kèm:** số tham số, phần cứng (CPU hay GPU) và thời gian chạy mỗi ảnh. Đây là chỗ model cổ điển có lợi thế: chạy trên CPU và giải thích được.
+
+### 4.3 Việc cần làm (chưa làm)
+
+- [ ] `compare/` gồm `requirements.txt` riêng (torch, nnunetv2, segmentation-models-pytorch), script chuyển HC18 sang định dạng nnU-Net theo đúng `folds_v1.csv`, adapter xuất JSON ellipse.
+- [ ] Chạy trên GPU: Colab/Kaggle (T4/P100) hoặc workstation. Laptop không có GPU NVIDIA nên không train được model DL.
+- [ ] nnU-Net 2D × 5 fold. Mặc định 1000 epoch rất lâu; cân nhắc trainer 250 epoch và ghi rõ trong báo cáo.
+- [ ] Một figure/bảng chung `compare_all` trong `viz/figures.py`, đọc kết quả của cả `src/hc18` và `compare/`.

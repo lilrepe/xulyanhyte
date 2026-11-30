@@ -45,3 +45,7 @@ Open (needs the user):
 ### 2026-12-01 01:28 — claude — status
 
 Added `papers.md` (repo root, Vietnamese): literature found by Claude agents, found independently by codex (`codex exec`, gpt-6.2-sol, medium effort), and a final audit by claude. Cite numbers from section 3 only. Section 3.4 lists the classical baselines to implement; none is fully implemented yet. Note: the runner always trains a pixel classifier, so training-free baselines need their own path. Not pushed yet.
+
+### 2026-12-01 02:04 — claude — decision
+
+User decision (instructor agreed): compare the DL-free group model against unrestricted SOTA models. They live in a separate `compare/` folder with their own environment and are never imported from `src/hc18`. Same 5 folds and `hc18.eval` metrics; the final model and 1–2 strongest rivals are also submitted to the official test set. Lineup and protocol: `papers.md` section 4. Rule added to `.agents/AGENTS.md`. `compare/` is not built yet and needs a GPU (Colab/Kaggle/workstation).
