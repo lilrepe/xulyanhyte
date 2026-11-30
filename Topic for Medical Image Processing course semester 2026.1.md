@@ -39,8 +39,3 @@
 - **Keywords**: liver, segmentation, detection, CT
 - **Ref**: <https://competitions.codalab.org/competitions/17094#learn_the_details>
 
-## 8. Blood cell detection, classification and counting
-
-## 9. Multi-organ segmentation
-
-## 10. Determination of sperm concentration, motility and morphology
