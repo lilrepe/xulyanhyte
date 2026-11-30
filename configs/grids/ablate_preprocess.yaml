@@ -1,0 +1,4 @@
+# bash scripts/run_grid.sh configs/grids/ablate_preprocess.yaml --shard 0/1
+base: ["experiment=baseline", "logger.tags=[ablation_preprocess]"]
+axes:
+  preprocess: [none, clahe, median_clahe, bilateral_clahe]

@@ -1,0 +1,28 @@
+# W&B Bayesian sweep over LightGBM + geometry settings (optional; the grids are the main tool).
+#   bash scripts/sweep_create.sh configs/sweeps/lgbm_bayes.yaml   -> prints SWEEP_ID
+#   bash scripts/sweep_agent.sh <entity/project/SWEEP_ID> [count]  (restartable on any machine)
+program: src/hc18/cli.py
+method: bayes
+metric:
+  name: adf_mean
+  goal: minimize
+parameters:
+  classifier.params.num_leaves:
+    values: [31, 63, 127]
+  classifier.params.learning_rate:
+    distribution: log_uniform_values
+    min: 0.02
+    max: 0.2
+  sampling.pos_band_px:
+    values: [1.0, 1.5, 2.0, 3.0]
+  geometry.contour.max_jump:
+    values: [1, 2, 3]
+  geometry.fit.ransac_threshold:
+    values: [1.0, 1.5, 2.0, 3.0]
+command:
+  - ${env}
+  - python
+  - -m
+  - hc18.cli
+  - experiment=baseline
+  - ${args_no_hyphens}

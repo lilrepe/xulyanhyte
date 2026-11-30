@@ -1,0 +1,23 @@
+# @package _global_
+# Tiny end-to-end check (a few minutes on a laptop): 6 images per fold, 2 folds.
+defaults:
+  - override /logger: disabled
+
+run:
+  name: smoke
+  folds: [0, 1]
+  max_images_per_fold: 6
+
+sampling:
+  per_image: 800
+
+classifier:
+  params:
+    n_estimators: 50
+
+geometry:
+  hypotheses:
+    hough_peaks: 2
+    ransac_iter: 100
+  fit:
+    ransac_iter: 100

@@ -1,0 +1,8 @@
+# @package _global_
+# The configuration used for the hidden test set. Freeze it here once the CV ablations are
+# done (copy the winning settings), then run scripts/make_submission.sh. Never tune on test.
+run:
+  name: final
+
+logger:
+  tags: [final]

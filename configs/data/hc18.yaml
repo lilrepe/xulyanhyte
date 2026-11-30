@@ -1,0 +1,4 @@
+name: hc18
+# Working resolution = original (800x540) * scale. 0.5 -> 400x270: ~4x faster, results are
+# mapped back to original pixels before computing HC and metrics.
+scale: 0.5

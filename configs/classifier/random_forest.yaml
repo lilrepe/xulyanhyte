@@ -1,0 +1,6 @@
+name: random_forest
+params:
+  n_estimators: 200
+  max_depth: 20
+  min_samples_leaf: 20 # keeps the saved model small
+  max_features: sqrt

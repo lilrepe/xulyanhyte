@@ -1,0 +1,26 @@
+name: baseline
+prior: # clinical plausibility of a head ellipse
+  ratio_min: 0.6 # minor/major axis ratio (cephalic index is usually 0.75-0.85)
+  hc_min_mm: 40
+  hc_max_mm: 380
+  hc_fallback_mm: 180 # circle used when nothing is found (counted as a failure)
+hypotheses: # candidate head centres
+  center_methods: [hough, ransac]
+  threshold: 0.5 # skull probability threshold for edge points
+  hough_n_radii: 40
+  hough_peaks: 3
+  ransac_max_points: 3000
+  ransac_iter: 300
+  ransac_threshold: 2.0
+contour: # dynamic programming in polar coordinates
+  n_angles: 180
+  n_radii: 160
+  max_jump: 2 # radius samples between neighbouring angles (smoothness)
+  jump_penalty: 0.02
+  closed: true
+  min_point_prob: 0.2 # contour points below this are ignored by the ellipse fit
+fit:
+  ransac_iter: 300
+  ransac_threshold: 1.5 # px at working resolution
+select:
+  inlier_weight: 1.0 # score = support * inlier_fraction ** inlier_weight

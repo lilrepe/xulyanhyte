@@ -7,35 +7,41 @@ Shared instructions for coding agents (Claude Code, Codex, Gemini CLI, ...) work
 Several agents (for example `claude` and `codex`) work in this repo. They coordinate through `.agents/CONTEXT.md`:
 
 - Read `.agents/CONTEXT.md` before you start a task. Read it again right before you write to it, because another agent may have added entries since.
-- Write only by appending a new entry at the bottom, using the format given in that file. Sign each entry with your agent name: `claude`, `codex`, and so on.
+- Write only by appending a new entry at the bottom, using the format given in that file. Sign each entry with your own agent name. Codex must use exactly `codex` in the heading of every entry it adds.
 - Never edit or delete another agent's entry. To answer a request or close it, add a new entry that references the earlier one by its heading.
 - Put durable project rules in this file. CONTEXT.md is for handoffs, requests, decisions and status updates.
 
 ## Current state
 
-There is no code, toolchain or dataset yet. The repo holds only the course topic list: `Topic for Medical Image Processing course semester 2026.1.md`. No build, lint or test commands exist. Do not invent any. When you add a toolchain, record its commands in `README.md` and here. `../AGENTS.md` contains the workspace-wide conventions.
+Python package `src/hc18` (uv, Python 3.12, Hydra configs in `configs/`, W&B). Bash scripts in `scripts/` are the only entrypoints; each sources `scripts/_env.sh`, which keeps all caches in `.cache/` next to the repo (the laptop's C: drive is nearly full) and picks `.venv` python (or `$HC18_PY` on Colab/Kaggle).
+
+- Setup: `bash scripts/setup_env.sh` (needs uv), then `bash scripts/download_data.sh`
+- Lint + tests: `bash scripts/lint_test.sh` (single test: `bash scripts/lint_test.sh tests/test_geometry.py::test_ransac_ignores_30_percent_outliers`)
+- End-to-end check: `bash scripts/smoke_test.sh` (30 images, W&B off; the 2nd run must compute 0 units)
+- Run: `bash scripts/run_experiment.sh experiment=baseline [overrides]`; grids: `bash scripts/run_grid.sh configs/grids/<x>.yaml --shard i/n`; figures: `bash scripts/make_figures.sh experiment=<x>`; test submission: `bash scripts/make_submission.sh`
+- Full command list: `docs/SETUP.md`; cloud: `docs/CLOUD_RUNBOOK.md`.
+
+Architecture that spans files:
+- `pipeline/runner.py` runs stages samples → model (per fold) → probmap → geometry → eval. Each unit is one file written atomically (`utils/io.py`) and skipped if present.
+- Stage directories are `data/interim/state/<stage>-<key>/`, keyed by chained config hashes (`pipeline/keys.py`). Bump `STAGE_VERSION` there when you change a stage's code in a way that invalidates cached outputs.
+- `tracking/artifact_sync.py` mirrors each stage dir to a W&B artifact of the same name. A run pulls first and pushes periodically; that is how Colab/Kaggle runs resume across sessions and accounts. W&B run ids are deterministic (`pipeline/keys.py:run_id`).
+- Implementations are chosen by name through registries (`preprocess`, `features`, `pixelclf/models.py`, `geometry/hypotheses.py`, `viz/figures.py`); add a new technique by registering a function and adding a YAML file in the matching `configs/` group.
+- Report figures come only from `viz/figures.py` (`@figure("id")`), never hand-made.
+- `tests/test_infra.py::test_no_deep_learning_imports_in_src` enforces the no-DL rule.
 
 ## Project
 
 This is the group assignment (BTL) for course **ET4500E, Medical Image Processing** (HUST, semester 2026.1). The group chose **topic 4: fetal head circumference (HC) measurement on 2D ultrasound**, using the [HC18 grand-challenge](https://hc18.grand-challenge.org/) dataset.
 
-The research plan lives outside this repo at `../HC18_RESEARCH_PLAN.md`, written in Vietnamese. Read it before designing anything. Its key points:
+The research plan is `docs/HC18_RESEARCH_PLAN.md`, written in Vietnamese. Read it before designing anything. Its key points:
 
 - **Hard constraint from the instructor:** no deep learning. That rules out CNNs, Transformers and Mamba/state-space models, and also features taken from pretrained networks. Allowed: classical image processing, classical ML (Random Forest, Extra Trees, LightGBM, CatBoost) and geometric optimization. The instructor's goal is that every step can be explained.
 - **Baseline to beat:** van den Heuvel et al., PLoS ONE 2018 (System C): Haar features → Random Forest → Hough (head centre) → dynamic programming in polar coordinates → ellipse fit. On the 335 test images it scores ADF 2.8 ± 3.3 mm, HD 2.0 ± 1.6 mm and Dice 97.0 ± 2.8%. Most of its error comes from trimester-1 cases and a few gross failures.
 - **Deep-learning SOTA on HC18:** about 1.75–1.97 mm MAE. Do not claim "beats SOTA" unless the opponent, dataset and protocol have been verified as equivalent.
 
-## Planned pipeline (not implemented yet)
+## Pipeline design
 
-```
-image + mm/pixel → denoise/normalize → multi-scale hand-crafted features
-→ classical classifier: skull/edge probability map
-→ multiple centre/ellipse hypotheses → closed-contour DP in polar coords
-→ RANSAC + robust ellipse fit → candidate scoring/selection
-→ HC (mm) + ellipse + confidence score
-```
-
-Each stage should be a swappable module, because the evaluation relies on per-component ablations. Where possible, map each technique to a course chapter so it can be justified in the report. The chapter slides are in `../ET4500E_Chap*.html`:
+The planned pipeline is in section 5 of the plan; none of it is implemented yet. Each stage should be a swappable module, because the evaluation relies on per-component ablations. Where possible, map each technique to a course chapter so it can be justified in the report. The chapter slides (`ET4500E_Chap*.html`) are kept outside this repo, in the parent folder `xlayt/`:
 
 - Ch2: denoising/artifacts
 - Ch3: enhancement

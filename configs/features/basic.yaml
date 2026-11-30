@@ -1,0 +1,4 @@
+name: basic
+groups: [intensity, gradient, hessian, local_stats, position, pixel_size]
+sigmas: [1.0, 2.0, 4.0] # in working pixels
+local_windows: [7, 15]

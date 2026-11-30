@@ -1,0 +1,6 @@
+enabled: false
+project: ${oc.env:WANDB_PROJECT,hc18-classical}
+entity: ${oc.env:WANDB_ENTITY,null}
+mode: disabled
+tags: []
+log_worst_k: 10

@@ -1,0 +1,6 @@
+name: bilateral_clahe
+bilateral_d: 7
+bilateral_sigma_color: 40
+bilateral_sigma_space: 5
+clahe_clip: 2.0
+clahe_tile: 8

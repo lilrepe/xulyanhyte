@@ -1,0 +1,5 @@
+# bash scripts/run_grid.sh configs/grids/ablate_classifier.yaml --shard 0/1
+base: ["experiment=baseline", "logger.tags=[ablation_classifier]"]
+axes:
+  classifier: [lightgbm, random_forest, extra_trees]
+  features: [basic, intensity_only]

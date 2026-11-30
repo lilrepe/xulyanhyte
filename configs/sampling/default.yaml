@@ -1,0 +1,5 @@
+per_image: 3000 # training pixels per image
+pos_frac: 0.4 # share of positives (pixels on the expert contour)
+near_frac: 0.4 # share of negatives taken close to the contour (hard negatives)
+pos_band_px: 1.5 # |distance to expert ellipse| <= this -> positive (working px)
+near_band_px: 15.0

@@ -1,0 +1,6 @@
+enabled: true
+project: ${oc.env:WANDB_PROJECT,hc18-classical}
+entity: ${oc.env:WANDB_ENTITY,null} # null = default entity of the API key
+mode: ${oc.env:WANDB_MODE,online} # online | offline | disabled
+tags: []
+log_worst_k: 10

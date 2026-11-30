@@ -1,0 +1,7 @@
+# Relative paths are resolved against `root`. scripts/_env.sh exports HC18_ROOT.
+root: ${oc.env:HC18_ROOT,.}
+data_dir: ${oc.env:HC18_DATA_DIR,data}
+cache_dir: ${oc.env:HC18_CACHE_DIR,.cache}
+state_dir: ${oc.env:HC18_STATE_DIR,data/interim/state}
+reports_dir: reports
+splits_file: configs/splits/folds_v1.csv

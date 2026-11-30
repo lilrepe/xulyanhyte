@@ -1,0 +1,8 @@
+# @package _global_
+# Minimal end-to-end baseline: CLAHE -> intensity/gradient/Hessian features -> LightGBM
+# -> Hough centres -> polar DP -> RANSAC + direct ellipse fit.
+run:
+  name: baseline
+
+logger:
+  tags: [baseline]

@@ -1,0 +1,37 @@
+# Main Hydra config. Pick an experiment with `experiment=<name>` (configs/experiment/*.yaml)
+# and override anything from the command line, e.g. `classifier=random_forest run.n_jobs=4`.
+defaults:
+  - paths: default
+  - data: hc18
+  - preprocess: clahe
+  - features: basic
+  - sampling: default
+  - classifier: lightgbm
+  - geometry: baseline
+  - logger: wandb
+  - _self_
+  - experiment: null
+
+task: cv # cv: cross-validation on the training set | test: predict hidden test set | figures
+
+run:
+  name: default
+  seed: 42
+  n_jobs: -1 # joblib workers over images (-1 = all cores)
+  chunk_size: 32 # units between budget checks / syncs
+  folds: null # null = all folds of the split file, or e.g. [0, 1]
+  max_images_per_fold: null # small subset for smoke tests
+  time_budget_min: 0 # 0 = unlimited; on Colab/Kaggle stop cleanly before the session cap
+  failure_mm: 10.0 # |HC error| above this counts as a failure
+
+sync:
+  enabled: ${logger.enabled} # mirror state to W&B artifacts (resume on any machine/account)
+  interval_min: 10
+
+hydra:
+  run:
+    dir: ${paths.root}/outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: ${paths.root}/multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  job:
+    chdir: false
