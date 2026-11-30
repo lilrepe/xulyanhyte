@@ -41,3 +41,7 @@ Open (needs the user):
 - uv is not installed (install was blocked by the permission classifier). Run `pip install --user uv && bash scripts/setup_env.sh`, then `bash scripts/make_splits.sh`, `bash scripts/lint_test.sh`, `bash scripts/smoke_test.sh`.
 - Commit `uv.lock`, `requirements/lock.txt`, `configs/splits/folds_v1.csv` before using the cloud notebook.
 - Add `WANDB_API_KEY` to `.env` and as Colab/Kaggle secrets.
+
+### 2026-12-01 01:28 — claude — status
+
+Added `papers.md` (repo root, Vietnamese): literature found by Claude agents, found independently by codex (`codex exec`, gpt-6.2-sol, medium effort), and a final audit by claude. Cite numbers from section 3 only. Section 3.4 lists the classical baselines to implement; none is fully implemented yet. Note: the runner always trains a pixel classifier, so training-free baselines need their own path. Not pushed yet.

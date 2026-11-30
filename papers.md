@@ -1,0 +1,162 @@
+# Tài liệu tham khảo: đo chu vi đầu thai nhi (HC)
+
+Ngày tổng hợp: 01/12/2026. Gồm ba phần:
+
+1. [Agent Claude tìm](#1-agent-claude-tìm)
+2. [Codex tìm](#2-codex-tìm) (`gpt-6.2-sol`, effort medium, chạy độc lập)
+3. [Audit](#3-audit): đối chiếu, sửa lỗi, danh sách chốt. **Khi trích dẫn, chỉ dùng số liệu theo phần 3.**
+
+Ký hiệu: **ADF** = sai số tuyệt đối HC (mm); **DF** = sai số có dấu (mm); **DSC** = Dice (%); **HD** = Hausdorff (mm).
+
+## 1. Agent Claude tìm
+
+Hai agent: một tìm phương pháp cổ điển, một tìm số liệu trên HC18. Phần này ghi lại kết quả **thô**.
+
+### 1.1 Phương pháp cổ điển (không deep learning)
+
+| ID | Bài | DOI | Pipeline | Dữ liệu | Số liệu agent báo | Cài lại |
+|---|---|---|---|---|---|---|
+| C1 | van den Heuvel 2018, PLoS ONE | [10.1371/journal.pone.0200412](https://doi.org/10.1371/journal.pone.0200412) | Haar → Random Forest → Hough → DP tọa độ cực → fit ellipse | HC18 999/335 | ADF 2,8±3,3; DF 0,6±4,3; HD 2,0±1,6; DSC 97,0±2,8 | Vừa |
+| C2 | Li J. 2018, IEEE JBHI | [10.1109/JBHI.2017.2703890](https://doi.org/10.1109/JBHI.2017.2703890) | RF định vị (prior tuổi thai, độ sâu quét) → phase symmetry → ElliFit | Riêng, 145 ảnh test | Sai số trung bình 1,7 mm | Vừa (HC18 không có prior đó) |
+| C3 | Foi 2014, Comput Med Imaging Graph | [10.1016/j.compmedimag.2014.09.006](https://doi.org/10.1016/j.compmedimag.2014.09.006) | Mẫu vành ellipse Difference-of-Gaussians, tối ưu Nelder–Mead đa tỉ lệ ([code MATLAB](https://webpages.tuni.fi/foi/dogell/), phi thương mại) | ISBI-2012, 90 ảnh | DF −2,01±3,29; HD 2,16±1,44; DSC 97,80±1,04 | Dễ–vừa |
+| C4 | Rueda 2014, IEEE TMI (bài challenge) | [10.1109/TMI.2013.2276943](https://doi.org/10.1109/TMI.2013.2276943) | Đánh giá 5 phương pháp đầu thai nhi | ISBI-2012 | (nguồn của C3, C5–C8) | — |
+| C5 | Ciurte 2014 | [10.1371/journal.pone.0100972](https://doi.org/10.1371/journal.pone.0100972) | Đồ thị patch + continuous min-cut (bán tự động) | ISBI-2012 | DF 11,93±5,32; HD 4,6±1,64; DSC 94,45±1,57 | Vừa |
+| C6 | Stebbing & McManigle 2012, Challenge US (ISBI) | không có DOI | Feature asymmetry → boundary fragment model → RF | ISBI-2012 | DF −3,46±4,06; HD 2,59±1,14; DSC 97,23±0,77 | Khó |
+| C7 | Sun 2012, Challenge US (ISBI); nền tảng: [Sun & Pallottino 2003](https://doi.org/10.1016/S0031-3203(02)00085-7) | như cột trái | Tọa độ cực → circular shortest path → fit ellipse bền vững | ISBI-2012 | DF 3,83±5,66; HD 3,02±1,55; DSC 96,97±1,07 | Dễ |
+| C8 | Ponomarev 2012, Challenge US (ISBI) | không có DOI | Đa ngưỡng → lọc hình dạng → chấm điểm ellipse | ISBI-2012 | DF 16,39±24,88; HD 6,87±9,82; DSC 92,53±10,22 | Dễ |
+| C9 | Carneiro 2008, IEEE TMI | [10.1109/TMI.2008.928917](https://doi.org/10.1109/TMI.2008.928917) | Haar + probabilistic boosting tree | Riêng | HC 4,80±4,73 và 5,07±5,42 (2 tập) | Khó |
+| C10 | Lu 2005, Ultrasound Med Biol | [10.1016/j.ultrasmedbio.2005.04.002](https://doi.org/10.1016/j.ultrasmedbio.2005.04.002) | Iterative randomized Hough transform | Riêng, 217 ảnh | HC −0,52 %; phát hiện 214/217 | Dễ |
+| C11 | Jardim & Figueiredo 2005, Ultrasound Med Biol | [10.1016/j.ultrasmedbio.2004.11.003](https://doi.org/10.1016/j.ultrasmedbio.2004.11.003) | Active contour hợp lý cực đại, mô hình Rayleigh | Tổng hợp + thật | Định tính | Vừa |
+| C12 | Zhang L. 2016, Phys Med Biol | [10.1088/0031-9155/61/3/1095](https://doi.org/10.1088/0031-9155/61/3/1095) | Texton + SVM/RF → fit ellipse | Riêng, nhỏ | MSD 1,46; ASD 0,53 | Vừa |
+| C13 | Ni 2013, ISBI | [10.1109/ISBI.2013.6556589](https://doi.org/10.1109/ISBI.2013.6556589) | Haar + AdaBoost → biên local phase → ellipse | Riêng, 175 test | DF 2,86 mm (1,6 %) | Vừa |
+| C14 | Satwika 2014, ICACSIS | [10.1109/ICACSIS.2014.7065898](https://doi.org/10.1109/ICACSIS.2014.7065898) | Randomized Hough + PSO | Riêng, 72 ảnh | ADF 14,6 | Dễ |
+| C15 | Rajinikanth 2019, Procedia CS | [10.1016/j.procs.2019.05.028](https://doi.org/10.1016/j.procs.2019.05.028) | Otsu đa ngưỡng (Jaya) + Chan–Vese | Tập con HC18 | Độ tương đồng > 88,5 % | Dễ |
+
+### 1.2 Số liệu công bố trên HC18 (chủ yếu deep learning)
+
+| Bài | DOI | ADF | DF | DSC | HD | Giao thức agent ghi |
+|---|---|---|---|---|---|---|
+| Hekal 2025, BSPC (SAP-UNet) | [10.1016/j.bspc.2024.107434](https://doi.org/10.1016/j.bspc.2024.107434) | 1,11±1,3 | −0,08±1,2 | 98,02±0,8 | 1,20±0,68 | Chưa rõ cách chia |
+| Dubey 2024, J Imaging Inform Med | [10.1007/s10278-023-00908-8](https://doi.org/10.1007/s10278-023-00908-8) | 1,67 | – | 98,86 | – | Chưa rõ |
+| Yang C. 2022, Comput Biol Med (FDB-Net) | [10.1016/j.compbiomed.2022.105801](https://doi.org/10.1016/j.compbiomed.2022.105801) | 1,75±1,60 | 0,08±2,37 | 97,98±1,30 | 1,20±0,68 | Chưa nêu trong abstract |
+| Zeng Y. 2021, J Digit Imaging (DAG V-Net) | [10.1007/s10278-020-00410-5](https://doi.org/10.1007/s10278-020-00410-5) | 1,77±1,70 | 0,09±2,45 | 97,93±1,25 | 1,27±0,80 | Chính thức |
+| Li P. 2020, Med Biol Eng Comput | [10.1007/s11517-020-02242-5](https://doi.org/10.1007/s11517-020-02242-5) | 1,81 | – | 97,90 | 1,22 | Số trích lại từ bài khác |
+| Alzubaidi 2022, Diagnostics | [10.3390/diagnostics12092229](https://doi.org/10.3390/diagnostics12092229) | 1,87 | – | 97,16 | 1,67 | Chính thức |
+| Skeika 2020, IEEE Access | [10.1109/ACCESS.2020.3032376](https://doi.org/10.1109/ACCESS.2020.3032376) | 1,89 | – | 97,91 | – | Số trích lại |
+| Fiorentino 2021, CMPB | [10.1016/j.cmpb.2020.105771](https://doi.org/10.1016/j.cmpb.2020.105771) | 1,90±1,76 | – | 97,75±1,32 | 1,32 | Chính thức |
+| Moccia 2021, IJCARS | [10.1007/s11548-021-02430-0](https://doi.org/10.1007/s11548-021-02430-0) | 1,95±1,92 | −0,31±2,73 | 97,90±1,11 | 1,45±0,24 | Chính thức |
+| Zeng W. 2022, Med Phys | [10.1002/mp.15700](https://doi.org/10.1002/mp.15700) | 1,97±1,89 | – | 97,61±1,72 | – | Test HC18 |
+| Yang C. 2022, Front Med (RDHCformer) | [10.3389/fmed.2022.848904](https://doi.org/10.3389/fmed.2022.848904) | 1,97±1,89 | 0,11±2,71 | – | – | Mơ hồ |
+| Sobhaninia 2019, EMBC | [10.1109/EMBC.2019.8856981](https://doi.org/10.1109/EMBC.2019.8856981) | 2,12±1,87 | 1,13±2,69 | 96,84±2,89 | 1,72±1,39 | Mâu thuẫn trong bài |
+| Al-Bander 2020, MIUA | [10.1007/978-3-030-39343-4_12](https://doi.org/10.1007/978-3-030-39343-4_12) | 2,33±2,21 | 1,49±2,85 | 97,73±1,32 | 1,39±0,82 | Số trích lại |
+| Rong 2019, Biomed Opt Express | [10.1364/BOE.10.003800](https://doi.org/10.1364/BOE.10.003800) | 2,45±2,55 | −1,05±3,38 | 95,49±4,11 | 2,44±1,96 | Chính thức |
+| van den Heuvel 2018 (không DL) | [10.1371/journal.pone.0200412](https://doi.org/10.1371/journal.pone.0200412) | 2,8±3,3 | 0,6±4,3 | 97,0±2,8 | 2,0±1,6 | Chính thức |
+
+Agent đánh dấu **không so sánh được**: Zhang J. 2022 ([J Imaging](https://doi.org/10.3390/jimaging8020023), chia riêng 600/199/200, MAE 1,08±1,25), L-FUSION ([arXiv 2503.05245](https://arxiv.org/abs/2503.05245)), ERSR ([10.1109/JBHI.2025.3602655](https://doi.org/10.1109/JBHI.2025.3602655)), FetSAM ([10.1109/OJEMB.2024.3382487](https://doi.org/10.1109/OJEMB.2024.3382487)), Attention-ResUNet ([arXiv 2604.18148](https://arxiv.org/abs/2604.18148)), SonoBase ([arXiv 2609.19230](https://arxiv.org/abs/2609.19230)), Gao 2026 ([arXiv 2610.40710](https://arxiv.org/abs/2610.40710)).
+
+## 2. Codex tìm
+
+Kết quả **thô** của Codex.
+
+### 2.1 Phương pháp cổ điển
+
+| ID | Bài | Nguồn Codex mở | Phương pháp | Giao thức | Số liệu Codex báo |
+|---|---|---|---|---|---|
+| X1 | van den Heuvel 2018 | [PMC6107118](https://pmc.ncbi.nlm.nih.gov/articles/PMC6107118/) | Haar RF → Hough → DP → ellipse | HC18 chính thức | System C theo tam cá nguyệt: ADF 3,1 / 2,4 / 4,8 |
+| X2 | Zumarsyah 2024, IEEE TENCON | [10.1109/TENCON61640.2024.10903012](https://doi.org/10.1109/TENCON61640.2024.10903012) | Làm mờ → biên → randomized Hough → Ramanujan | HC18, tinh chỉnh **và** đánh giá trên cùng 999 ảnh | ADF 7,24±12,28; Dice 0,93; HD 3,88±4,17 |
+| X3 | Yang X. 2020, BIO Integration | [10.15212/bioi-2020-0016](https://doi.org/10.15212/bioi-2020-0016) | Structured random forest + auto-context | Riêng, 236 test | DSC 95,5±2,9 |
+| X4 | Rajinikanth 2019 | [10.1016/j.procs.2019.05.028](https://doi.org/10.1016/j.procs.2019.05.028) | Jaya + Otsu + Chan–Vese | Tập con HC18 75/25, số trung bình là trên ảnh train | Dice 0,9317 |
+| X5 | Li J. 2018 | [PubMed 28504954](https://pubmed.ncbi.nlm.nih.gov/28504954/) | RF + phase symmetry + ElliFit | 145 ảnh | 1,7 mm |
+| X6 | Foi 2014 | [preprint](https://webpages.tuni.fi/foi/dogell/ultrasound_dogell_cmig_preprint.pdf) | DoG trên đường ellipse | ISBI-2012 | DSC 97,73±0,89; MSD 2,26±1,47 |
+| X7 | Ciurte 2014 | [PMC4091944](https://pmc.ncbi.nlm.nih.gov/articles/PMC4091944/) | Patch + min-cut | 22 ảnh | Chỉ bảng 6 ví dụ HC |
+| X8 | Namburete & Noble 2013, ISBI | [10.1109/ISBI.2013.6556576](https://doi.org/10.1109/ISBI.2013.6556576) | Superpixel SLIC + RF | INTERGROWTH-21st | Precision 99,01 %; recall 98,11 % |
+| X9 | Lu 2005 | [PubMed 15972198](https://pubmed.ncbi.nlm.nih.gov/15972198/) | IRHT | 217 ảnh | HC −0,52 %; giới hạn đồng thuận 95 %: −5,50 đến 4,45 % |
+
+### 2.2 Số liệu trên HC18
+
+| Bài | ADF | DF | DSC | HD | Giao thức Codex ghi |
+|---|---|---|---|---|---|
+| Fiorentino 2021 | 1,90±1,77 (abstract: ±1,76) | 0,21±2,58 | 97,76±1,32 | 1,32±0,73 | Chính thức |
+| Moccia 2021 | 1,95±1,92 | −0,31±2,73 | 97,90±1,11 | 1,45±0,24 | Chính thức |
+| Zeng W. 2022 | 1,97±1,89 | – | 97,61±1,72 | – | Test 335 |
+| Zeng Y. 2021 ([code](https://github.com/xiaojinmao-code/DAG-V-Net)) | 1,77±1,69 | 0,09±2,45 | 97,93 | 1,29±0,79 | Bài ghi n = 355, chưa rõ |
+| Chen 2025, ICANN, Swin-DAG-VNet ([10.1007/978-3-032-04546-1_9](https://doi.org/10.1007/978-3-032-04546-1_9)) | 1,78±1,71 | 0,11±2,47 | 97,92±1,25 | 1,27±0,80 | Chia 75/25, chưa rõ |
+| Hekal 2025 | 1,11±1,3 | −0,08±1,2 | 98,02±0,8 | 1,20±0,68 | Chưa rõ |
+| Sobhaninia 2019 | 2,12±1,87 | 1,13±2,69 | 96,84±2,89 | 1,72±1,39 | Mâu thuẫn |
+| Zhang J. 2022 | 1,08±1,25 | – | 98,80±0,9 | – | Chia riêng 600/199/200 |
+
+## 3. Audit
+
+### 3.1 Cách kiểm tra
+
+- **DOI:** các DOI ở bảng 1.1, 1.2 (trừ các bài trong đoạn "không so sánh được") và bốn DOI tra thêm cho Codex được đối chiếu tên bài, tác giả, nơi đăng qua Crossref. Tất cả khớp.
+- **Số liệu:** mình mở lại bảng toàn văn của bài HC18 (PMC6107118), bảng HC của Ciurte (PMC4091944), preprint của Foi, và abstract qua Europe PMC / OpenAlex.
+- Không truy cập được leaderboard của grand-challenge, nên **thứ hạng và SOTA hiện tại chưa xác minh**.
+
+Mức tin cậy: ✅ mình đã đối chiếu với nguồn gốc · 🔶 hai bên tìm độc lập và khớp nhau · ⚪ chỉ một bên, mình chưa kiểm tra · ⚠️ có dấu hiệu đáng ngờ hoặc không so sánh được.
+
+### 3.2 Chỗ hai bên lệch nhau và kết luận
+
+| Vấn đề | Kết luận |
+|---|---|
+| Foi: DSC 97,80 (Claude) và 97,73 (Codex) | **Cả hai đúng.** Preprint ghi 97,80±1,04, HD 2,16 là bản nộp challenge; 97,73±0,89, MSD 2,26 là bản tăng tốc. So với challenge thì dùng 97,80. |
+| Ciurte: DF 11,93 (Claude) và "22 ảnh" (Codex) | Số 11,93 / 4,6 / 94,45 là **kết quả challenge ISBI-2012** (đã khớp bảng so sánh trong bài HC18), **không phải** từ bài PLoS ONE của Ciurte. Bài PLoS ONE dùng 22 ảnh thai. Khi trích số challenge, trích Rueda 2014. |
+| DAG V-Net: HD 1,27±0,80 và 1,29±0,79 | Abstract: ADF 1,77±1,69, DF 0,09±2,45, DSC 97,93, **HD 1,29±0,79**. Dùng số abstract. 1,27±0,80 có thể từ bảng trong bài, chưa kiểm tra. |
+| Claude: "không có bài không-DL 2019–2026 báo cáo đầy đủ trên HC18" | **Sai một phần.** Codex tìm được Zumarsyah 2024 (X2), abstract khớp: ADF 7,24, Dice 0,93, HD 3,88. Nhưng tinh chỉnh và đánh giá trên cùng ảnh train, không phải tập test. |
+| FDB-Net và Hekal cùng HD **1,20±0,68** | ⚠️ Trùng cả trung bình lẫn độ lệch chuẩn. Số của FDB-Net khớp abstract; số HD của Hekal chưa kiểm tra được (không có abstract). Không trích HD của Hekal trước khi đọc bài. |
+| Hekal ADF 1,11 | ⚠️ Thấp hơn hẳn các bài khác, cách chia dữ liệu chưa rõ. **Không coi là SOTA.** |
+| Bài HC18, tam cá nguyệt 3 | Hai bảng trong chính bài báo ghi khác nhau: HD 3,3 / DSC 97,2 (bảng so hệ thống) và 3,1 / 97,3 (bảng train–test). ADF 4,8 giống nhau. |
+| Số ảnh test "355" trong vài bài | Đúng là **335**. |
+
+### 3.3 Mốc so sánh chốt
+
+**Phương pháp không DL trên HC18:**
+
+| Phương pháp | Đánh giá trên | ADF | DF | DSC | HD | Tin cậy |
+|---|---|---|---|---|---|---|
+| van den Heuvel 2018, System C | test 335 | **2,8±3,3** | 0,6±4,3 | 97,0±2,8 | 2,0±1,6 | ✅ |
+| – tam cá nguyệt 1 | test | 3,1±5,2 | −0,3±6,1 | 94,4±5,5 | 1,7±2,3 | ✅ |
+| – tam cá nguyệt 2 | test | 2,4±2,4 | 0,8±3,3 | 97,6±1,4 | 1,8±1,3 | ✅ |
+| – tam cá nguyệt 3 | test | 4,8±3,4 | 0,6±5,9 | 97,2±1,2 | 3,3±1,6 | ✅ |
+| Bác sĩ/người đo thứ hai (T1 / T2 / T3) | test | 1,8 / 3,7 / 5,4 | – | – | – | ✅ |
+| Zumarsyah 2024 | train 999 (tinh chỉnh trên cùng ảnh) | 7,24 | – | 93 | 3,88 | ✅ abstract |
+
+**Deep learning (chỉ để tham chiếu, không đưa vào `src/`):**
+
+| Phương pháp | ADF | Tin cậy | Ghi chú |
+|---|---|---|---|
+| FDB-Net 2022 | 1,75±1,60 | ✅ abstract | Giao thức test chưa nêu trong abstract |
+| DAG V-Net 2021 | 1,77±1,69 | ✅ abstract | Báo thứ hạng challenge |
+| Alzubaidi 2022 | 1,87 | ✅ abstract | Agent Claude ghi: nộp challenge |
+| Fiorentino 2021 | 1,90±1,76 | ✅ abstract | Chính thức 🔶 |
+| Moccia 2021 | 1,95±1,92 | ✅ abstract | Chính thức 🔶 |
+| Zeng W. 2022 | 1,97±1,89 | ✅ abstract | Test HC18 |
+| Dubey 2024 | 1,67 | ✅ abstract | ⚠️ Chưa rõ cách chia |
+| Hekal 2025 | 1,11±1,3 | 🔶 | ⚠️ Xem 3.2 |
+
+Câu viết an toàn cho báo cáo: *"Các phương pháp deep learning đánh giá trên tập test chính thức báo cáo ADF khoảng 1,75–1,97 mm; baseline cổ điển của HC18 là 2,8 mm."*
+
+**ISBI-2012 (dữ liệu khác, chỉ để mô tả liên quan):** số của Foi, Ciurte, Stebbing, Sun, Ponomarev ở bảng 1.1 đã khớp bảng so sánh trong bài HC18 ✅. Không so trực tiếp với kết quả trên HC18.
+
+**Bài khác đã khớp abstract:** Li J. 2018 (1,7 mm, 145 ảnh riêng), Lu 2005 (HC −0,52 %), Zhang L. 2016 (MSD 1,46).
+
+**Chưa kiểm tra số liệu** (⚪ hoặc 🔶): Carneiro, Jardim, Ni, Yang X., Namburete, Chen, Li P., Skeika, Al-Bander, Rong, RDHCformer, Sobhaninia, Zhang J., Rajinikanth (Dice), và nhóm arXiv.
+
+### 3.4 Baseline nên cài vào `src/` để sweep
+
+**Chưa baseline nào dưới đây được cài đầy đủ.** Chúng chạy cùng 5 fold (`configs/splits/folds_v1.csv`) với model của nhóm.
+
+| Ưu tiên | Baseline | Đại diện cho | Đã có trong repo | Còn thiếu | Config đề xuất |
+|---|---|---|---|---|---|
+| 1 | van den Heuvel 2018 | Bản đồ pixel học được + DP | Random Forest, Hough, DP, fit ellipse | Đặc trưng Haar tính theo mm, DP hai lượt, chọn giữa 3 pipeline theo kích thước đầu | `experiment=bl_vdh2018` |
+| 2 | Sun (circular shortest path) | Đường đi ngắn nhất, không huấn luyện | DP tọa độ cực | CSP đúng nghĩa, offset mép ngoài | `experiment=bl_csp` |
+| 3 | Lu 2005 (IRHT) | Hough | – | IRHT | `experiment=bl_irht` |
+| 4 | Foi 2014 (DoGEll) | Tối ưu mẫu hình | – | Viết lại bằng Python (code gốc MATLAB, phi thương mại: không chép code) | `experiment=bl_dogell` |
+| 5 | Otsu + Chan–Vese (kiểu Rajinikanth) | Sàn thuần xử lý ảnh | – | Pipeline ngưỡng + level set | `experiment=bl_chanvese` |
+
+Quy tắc so sánh:
+
+- Cùng fold, cùng metric; mỗi baseline được tinh chỉnh với ngân sách tương đương, chỉ trên phần train của fold.
+- Ghi rõ là **bản cài lại**; kết quả CV nội bộ không thay cho số đã công bố trên test.
+- Baseline không cần huấn luyện cần một nhánh riêng trong `pipeline/runner.py` (hiện runner luôn huấn luyện bộ phân loại pixel).
+- Khi cài xong, gom vào `configs/grids/compare_baselines.yaml` và chạy bằng `bash scripts/run_grid.sh`.
