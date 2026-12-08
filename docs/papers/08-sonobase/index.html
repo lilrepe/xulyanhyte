@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>SonoBase</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#1f2933;background:#f7f8fa}
+main{max-width:1000px;margin:0 auto;padding:28px 24px 64px}
+nav{font-size:14px;margin-bottom:18px}
+h1{font-size:28px;line-height:1.25;margin:0 0 10px}
+h2{font-size:21px;margin:40px 0 10px;padding-bottom:6px;border-bottom:2px solid #d5dbe3}
+p,li{max-width:80ch}
+a{color:#1b62b5}
+code{font:13.5px Consolas,"Cascadia Mono",monospace;background:#eef1f5;padding:1px 5px;border-radius:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff;font-size:14.5px}
+th,td{border:1px solid #d5dbe3;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+thead:has(th:empty):not(:has(th:not(:empty))){display:none}
+figure{margin:14px 0;padding:16px;background:#fff;border:1px solid #d5dbe3;border-radius:8px;overflow-x:auto;text-align:center}
+figure svg{max-width:100%;height:auto}
+@media print{body{background:#fff;font-size:12px}table,figure{break-inside:avoid}}
+</style></head>
+<body><main><nav><a href="../papers.html">← Danh sách bài báo và mô hình</a></nav><article><h1>SonoBase</h1>
+<p>Foundation model phân vùng siêu âm, phát triển từ <strong>SAM2</strong>. Người dùng đưa một điểm hoặc một khung gợi ý, mô hình trả về mask của vật thể.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bài báo</td>
+<td><a href="https://arxiv.org/abs/2609.19230">arXiv:2609.19230</a> (bản thảo 2026)</td>
+</tr>
+<tr>
+<td>Mã nguồn</td>
+<td><a href="https://github.com/AlfredQin/sonobase">AlfredQin/sonobase</a> (MIT); trọng số CC BY-NC 4.0</td>
+</tr>
+<tr>
+<td>Sai số HC</td>
+<td>1,81 mm (khung gợi ý), 2,49 mm (điểm gợi ý) trên 201 ảnh tách từ tập huấn luyện</td>
+</tr>
+<tr>
+<td>Vai trò trong đề tài</td>
+<td>Chỉ trích số. <strong>Đã học trên HC18</strong> nên không chấm được trên 5 fold của nhóm</td>
+</tr>
+</tbody></table></div>
+<h2 id="1-dữ-liệu-và-cách-khám-phá-dữ-liệu">1. Dữ liệu và cách khám phá dữ liệu</h2>
+<ul>
+<li>Huấn luyện trên nhiều bộ dữ liệu siêu âm công khai, trong đó HC18 thuộc nhóm đánh giá và <strong>phần huấn luyện của HC18 được dùng để học</strong>.</li>
+<li>Trước khi chia, tác giả tìm ảnh và video trùng nhau giữa các bộ dữ liệu, chỉ giữ một bản.</li>
+<li>Chia 70/10/20 theo mức gom nhóm cao nhất mà dữ liệu cho phép.</li>
+<li>Với HC18, họ đo sàn sai số của bước khớp ellipse là 1,37 mm. Họ tính chu vi bằng công thức π√((A² + B²)/2) thay vì Ramanujan.</li>
+</ul>
+<h2 id="2-dữ-liệu-qua-từng-bước">2. Dữ liệu qua từng bước</h2>
+<p>Một ảnh được đưa vào ba nhánh ở ba độ phân giải.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Bước</th>
+<th>Nhánh 1: Hiera-B+</th>
+<th>Nhánh 2: ConvNeXt-S</th>
+<th>Nhánh 3: ConvNeXt-T</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ảnh vào</td>
+<td>3×256×256</td>
+<td>3×512×512</td>
+<td>3×1024×1024</td>
+</tr>
+<tr>
+<td>Giai đoạn 1</td>
+<td>112×64×64</td>
+<td>96×128×128</td>
+<td>96×256×256</td>
+</tr>
+<tr>
+<td>Giai đoạn 2</td>
+<td>224×32×32</td>
+<td>192×64×64</td>
+<td>192×128×128</td>
+</tr>
+<tr>
+<td>Giai đoạn 3</td>
+<td>448×16×16</td>
+<td>384×32×32</td>
+<td>384×64×64</td>
+</tr>
+<tr>
+<td>Giai đoạn 4</td>
+<td>896×8×8</td>
+<td>768×16×16</td>
+<td>768×32×32</td>
+</tr>
+</tbody></table></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Bước tiếp theo</th>
+<th>Phép xử lý</th>
+<th>Kích thước (kênh × cao × rộng)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Gộp ba nhánh</td>
+<td>Chiếu về cùng số kênh, phóng về cỡ nhánh 3, cộng có trọng số</td>
+<td>112×256×256, 224×128×128, 448×64×64, 896×32×32</td>
+</tr>
+<tr>
+<td>Cổ FPN</td>
+<td>Đưa về 256 kênh, bỏ mức nhỏ nhất</td>
+<td>256×256×256, 256×128×128, 256×64×64</td>
+</tr>
+<tr>
+<td>Mã hóa gợi ý</td>
+<td>Điểm hoặc khung thành token</td>
+<td>vài token 256 chiều</td>
+</tr>
+<tr>
+<td>Giải mã mask</td>
+<td>Attention hai chiều giữa token và ảnh</td>
+<td>mask thô 256×256</td>
+</tr>
+<tr>
+<td>Phóng to</td>
+<td>Về cỡ ảnh gốc</td>
+<td>1×540×800</td>
+</tr>
+<tr>
+<td>Đo HC</td>
+<td>Vùng liên thông lớn nhất, khớp ellipse</td>
+<td>1 số (mm)</td>
+</tr>
+</tbody></table></div>
+<h2 id="3-kiến-trúc">3. Kiến trúc</h2>
+<figure><svg id="diagram1" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 633.05078125px;" viewBox="0 0 633.05078125 925" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#diagram1{font-family:"Segoe UI",sans-serif;font-size:16px;fill:#000000;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#diagram1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#diagram1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#diagram1 .error-icon{fill:#552222;}#diagram1 .error-text{fill:#552222;stroke:#552222;}#diagram1 .edge-thickness-normal{stroke-width:1px;}#diagram1 .edge-thickness-thick{stroke-width:3.5px;}#diagram1 .edge-pattern-solid{stroke-dasharray:0;}#diagram1 .edge-thickness-invisible{stroke-width:0;fill:none;}#diagram1 .edge-pattern-dashed{stroke-dasharray:3;}#diagram1 .edge-pattern-dotted{stroke-dasharray:2;}#diagram1 .marker{fill:#666;stroke:#666;}#diagram1 .marker.cross{stroke:#666;}#diagram1 svg{font-family:"Segoe UI",sans-serif;font-size:16px;}#diagram1 p{margin:0;}#diagram1 .label{font-family:"Segoe UI",sans-serif;color:#000000;}#diagram1 .cluster-label text{fill:#333;}#diagram1 .cluster-label span{color:#333;}#diagram1 .cluster-label span p{background-color:transparent;}#diagram1 .label text,#diagram1 span{fill:#000000;color:#000000;}#diagram1 .node rect,#diagram1 .node circle,#diagram1 .node ellipse,#diagram1 .node polygon,#diagram1 .node path{fill:#eee;stroke:#999;stroke-width:1px;}#diagram1 .rough-node .label text,#diagram1 .node .label text,#diagram1 .image-shape .label,#diagram1 .icon-shape .label{text-anchor:middle;}#diagram1 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#diagram1 .rough-node .label,#diagram1 .node .label,#diagram1 .image-shape .label,#diagram1 .icon-shape .label{text-align:center;}#diagram1 .node.clickable{cursor:pointer;}#diagram1 .root .anchor path{fill:#666!important;stroke-width:0;stroke:#666;}#diagram1 .arrowheadPath{fill:#333333;}#diagram1 .edgePaths .path{stroke:#666;stroke-width:1px;}#diagram1 .flowchart-link{stroke:#666;fill:none;}#diagram1 .edgeLabel{background-color:white;text-align:center;}#diagram1 .edgeLabel p{background-color:white;}#diagram1 .edgeLabel rect{opacity:0.5;background-color:white;fill:white;}#diagram1 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#diagram1 .cluster rect{fill:hsl(0, 0%, 98.9215686275%);stroke:#707070;stroke-width:1px;}#diagram1 .cluster text{fill:#333;}#diagram1 .cluster span{color:#333;}#diagram1 .node .collapsed-indicator{fill:#707070;stroke:none;opacity:0.6;}#diagram1 .node .collapsed-separator{stroke:#707070;stroke-width:0.75px;}#diagram1 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"Segoe UI",sans-serif;font-size:12px;background:hsl(-160, 0%, 93.3333333333%);border:1px solid #707070;border-radius:2px;pointer-events:none;z-index:100;}#diagram1 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#000000;}#diagram1 rect.text{fill:none;stroke-width:0;}#diagram1 .icon-shape,#diagram1 .image-shape{background-color:white;text-align:center;}#diagram1 .icon-shape p,#diagram1 .image-shape p{background-color:white;padding:2px;}#diagram1 .icon-shape .label rect,#diagram1 .image-shape .label rect{opacity:0.5;background-color:white;fill:white;}#diagram1 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#diagram1 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#diagram1 .node .neo-node{stroke:#999;}#diagram1 [data-look="neo"].node rect,#diagram1 [data-look="neo"].cluster rect,#diagram1 [data-look="neo"].node polygon{stroke:url(#diagram1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#diagram1 [data-look="neo"].swimlane.cluster rect{filter:none;}#diagram1 [data-look="neo"].node path{stroke:url(#diagram1-gradient);stroke-width:1px;}#diagram1 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#diagram1 [data-look="neo"].node .neo-line path{stroke:#999;filter:none;}#diagram1 [data-look="neo"].node circle{stroke:url(#diagram1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#diagram1 [data-look="neo"].node circle .state-start{fill:#000000;}#diagram1 [data-look="neo"].icon-shape .icon{fill:url(#diagram1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#diagram1 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#diagram1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#diagram1 :root{--mermaid-font-family:"Segoe UI",sans-serif;}</style><g><marker id="diagram1_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram1_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram1_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram1_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="diagram1_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram1_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram1_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram1_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="diagram1_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram1_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="diagram1_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="diagram1_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M164.324,58.5L154.145,61.75C143.966,65,123.608,71.5,113.429,76.75C103.25,82,103.25,86,103.25,88L103.25,90" id="diagram1-L_I_I1_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I_I1_0" data-points="W3sieCI6MTY0LjMyNDIxODc1LCJ5Ijo1OC40OTk4OTg0ODMwNDY2NjR9LHsieCI6MTAzLjI1LCJ5Ijo3OH0seyJ4IjoxMDMuMjUsInkiOjk0fV0=" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M277.874,62L281.819,64.667C285.765,67.333,293.656,72.667,297.601,77.333C301.547,82,301.547,86,301.547,88L301.547,90" id="diagram1-L_I_I2_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I_I2_0" data-points="W3sieCI6Mjc3Ljg3MzkwOTg4MzcyMDksInkiOjYyfSx7IngiOjMwMS41NDY4NzUsInkiOjc4fSx7IngiOjMwMS41NDY4NzUsInkiOjk0fV0=" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M311.527,48.206L339.204,53.171C366.88,58.137,422.233,68.069,449.91,75.034C477.586,82,477.586,86,477.586,88L477.586,90" id="diagram1-L_I_I3_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I_I3_0" data-points="W3sieCI6MzExLjUyNzM0Mzc1LCJ5Ijo0OC4yMDU2NDYwMTU2Nzk3NTR9LHsieCI6NDc3LjU4NTkzNzUsInkiOjc4fSx7IngiOjQ3Ny41ODU5Mzc1LCJ5Ijo5NH1d" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M103.25,148L103.25,150.667C103.25,153.333,103.25,158.667,103.25,163.333C103.25,168,103.25,172,103.25,174L103.25,176" id="diagram1-L_I1_B1_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I1_B1_0" data-points="W3sieCI6MTAzLjI1LCJ5IjoxNDh9LHsieCI6MTAzLjI1LCJ5IjoxNjR9LHsieCI6MTAzLjI1LCJ5IjoxODB9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M301.547,148L301.547,150.667C301.547,153.333,301.547,158.667,301.547,163.333C301.547,168,301.547,172,301.547,174L301.547,176" id="diagram1-L_I2_B2_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I2_B2_0" data-points="W3sieCI6MzAxLjU0Njg3NSwieSI6MTQ4fSx7IngiOjMwMS41NDY4NzUsInkiOjE2NH0seyJ4IjozMDEuNTQ2ODc1LCJ5IjoxODB9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M477.586,148L477.586,150.667C477.586,153.333,477.586,158.667,477.586,163.333C477.586,168,477.586,172,477.586,174L477.586,176" id="diagram1-L_I3_B3_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I3_B3_0" data-points="W3sieCI6NDc3LjU4NTkzNzUsInkiOjE0OH0seyJ4Ijo0NzcuNTg1OTM3NSwieSI6MTY0fSx7IngiOjQ3Ny41ODU5Mzc1LCJ5IjoxODB9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M103.25,258L103.25,260.667C103.25,263.333,103.25,268.667,113.016,274.239C122.782,279.811,142.313,285.621,152.079,288.526L161.845,291.432" id="diagram1-L_B1_CBA_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B1_CBA_0" data-points="W3sieCI6MTAzLjI1LCJ5IjoyNTh9LHsieCI6MTAzLjI1LCJ5IjoyNzR9LHsieCI6MTY1LjY3ODcxMjEwMzI2MzkzLCJ5IjoyOTIuNTcyMjYzMjkzNDcyMTN9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M301.547,258L301.547,260.667C301.547,263.333,301.547,268.667,300.016,273.536C298.485,278.405,295.424,282.81,293.893,285.013L292.363,287.215" id="diagram1-L_B2_CBA_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B2_CBA_0" data-points="W3sieCI6MzAxLjU0Njg3NSwieSI6MjU4fSx7IngiOjMwMS41NDY4NzUsInkiOjI3NH0seyJ4IjoyOTAuMDc5NzY5NzM2ODQyMSwieSI6MjkwLjV9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M477.586,258L477.586,260.667C477.586,263.333,477.586,268.667,460.373,275.296C443.16,281.926,408.735,289.851,391.522,293.814L374.31,297.777" id="diagram1-L_B3_CBA_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B3_CBA_0" data-points="W3sieCI6NDc3LjU4NTkzNzUsInkiOjI1OH0seyJ4Ijo0NzcuNTg1OTM3NSwieSI6Mjc0fSx7IngiOjM3MC40MTE1MjIyNDc2MTc5LCJ5IjoyOTguNjc0NjA2OTk1MjM1OH1d" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M266.52,353.5L266.436,356.083C266.353,358.667,266.186,363.833,266.103,368.417C266.02,373,266.02,377,266.02,379L266.02,381" id="diagram1-L_CBA_M_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_CBA_M_0" data-points="W3sieCI6MjY2LjUxOTUzMTI1LCJ5IjozNTMuNX0seyJ4IjoyNjYuMDE5NTMxMjUsInkiOjM2OX0seyJ4IjoyNjYuMDE5NTMxMjUsInkiOjM4NX1d" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M266.02,439L266.02,441.667C266.02,444.333,266.02,449.667,266.02,454.333C266.02,459,266.02,463,266.02,465L266.02,467" id="diagram1-L_M_N_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_M_N_0" data-points="W3sieCI6MjY2LjAxOTUzMTI1LCJ5Ijo0Mzl9LHsieCI6MjY2LjAxOTUzMTI1LCJ5Ijo0NTV9LHsieCI6MjY2LjAxOTUzMTI1LCJ5Ijo0NzF9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M513.113,439L513.113,441.667C513.113,444.333,513.113,449.667,513.113,454.333C513.113,459,513.113,463,513.113,465L513.113,467" id="diagram1-L_P_PE_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_P_PE_0" data-points="W3sieCI6NTEzLjExMzI4MTI1LCJ5Ijo0Mzl9LHsieCI6NTEzLjExMzI4MTI1LCJ5Ijo0NTV9LHsieCI6NTEzLjExMzI4MTI1LCJ5Ijo0NzF9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M266.02,549L266.02,551.667C266.02,554.333,266.02,559.667,279.05,566.839C292.081,574.011,318.142,583.022,331.173,587.527L344.204,592.032" id="diagram1-L_N_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_N_D_0" data-points="W3sieCI6MjY2LjAxOTUzMTI1LCJ5Ijo1NDl9LHsieCI6MjY2LjAxOTUzMTI1LCJ5Ijo1NjV9LHsieCI6MzQ3Ljk4NDM3NSwieSI6NTkzLjMzOTM5MDUxNjQxNTd9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M513.113,549L513.113,551.667C513.113,554.333,513.113,559.667,509.411,564.647C505.709,569.627,498.304,574.254,494.602,576.567L490.9,578.88" id="diagram1-L_PE_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_PE_D_0" data-points="W3sieCI6NTEzLjExMzI4MTI1LCJ5Ijo1NDl9LHsieCI6NTEzLjExMzI4MTI1LCJ5Ijo1NjV9LHsieCI6NDg3LjUwNzU5OTQzMTgxODE2LCJ5Ijo1ODF9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M425.094,659L425.094,661.667C425.094,664.333,425.094,669.667,425.094,674.333C425.094,679,425.094,683,425.094,685L425.094,687" id="diagram1-L_D_U_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_U_0" data-points="W3sieCI6NDI1LjA5Mzc1LCJ5Ijo2NTl9LHsieCI6NDI1LjA5Mzc1LCJ5Ijo2NzV9LHsieCI6NDI1LjA5Mzc1LCJ5Ijo2OTF9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M425.094,745L425.094,747.667C425.094,750.333,425.094,755.667,425.094,760.333C425.094,765,425.094,769,425.094,771L425.094,773" id="diagram1-L_U_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_U_E_0" data-points="W3sieCI6NDI1LjA5Mzc1LCJ5Ijo3NDV9LHsieCI6NDI1LjA5Mzc1LCJ5Ijo3NjF9LHsieCI6NDI1LjA5Mzc1LCJ5Ijo3Nzd9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path><path d="M425.094,831L425.094,833.667C425.094,836.333,425.094,841.667,425.094,846.333C425.094,851,425.094,855,425.094,857L425.094,859" id="diagram1-L_E_O_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_E_O_0" data-points="W3sieCI6NDI1LjA5Mzc1LCJ5Ijo4MzF9LHsieCI6NDI1LjA5Mzc1LCJ5Ijo4NDd9LHsieCI6NDI1LjA5Mzc1LCJ5Ijo4NjN9XQ==" data-look="classic" marker-end="url(#diagram1_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_I_I1_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_I_I2_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_I_I3_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_I1_B1_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_I2_B2_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_I3_B3_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_B1_CBA_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_B2_CBA_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_B3_CBA_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_CBA_M_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_M_N_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_P_PE_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_N_D_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_PE_D_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_D_U_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_U_E_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_E_O_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="diagram1-flowchart-I-0" data-look="classic" transform="translate(237.92578125, 35)"><rect class="basic label-container" style="" x="-73.6015625" y="-27" width="147.203125" height="54"></rect><g class="label" style="" transform="translate(-43.6015625, -12)"><rect></rect><foreignObject width="87.203125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Ảnh siêu âm</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-I1-1" data-look="classic" transform="translate(103.25, 121)"><rect class="basic label-container" style="" x="-61.3515625" y="-27" width="122.703125" height="54"></rect><g class="label" style="" transform="translate(-31.3515625, -12)"><rect></rect><foreignObject width="62.703125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>256×256</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-I2-2" data-look="classic" transform="translate(301.546875, 121)"><rect class="basic label-container" style="" x="-61.3515625" y="-27" width="122.703125" height="54"></rect><g class="label" style="" transform="translate(-31.3515625, -12)"><rect></rect><foreignObject width="62.703125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>512×512</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-I3-3" data-look="classic" transform="translate(477.5859375, 121)"><rect class="basic label-container" style="" x="-69.9765625" y="-27" width="139.953125" height="54"></rect><g class="label" style="" transform="translate(-39.9765625, -12)"><rect></rect><foreignObject width="79.953125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>1024×1024</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-B1-5" data-look="classic" transform="translate(103.25, 219)"><rect class="basic label-container" style="" x="-95.25" y="-39" width="190.5" height="78"></rect><g class="label" style="" transform="translate(-65.25, -24)"><rect></rect><foreignObject width="130.5" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Hiera-B+<br>ngữ cảnh toàn cục</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-B2-7" data-look="classic" transform="translate(301.546875, 219)"><rect class="basic label-container" style="" x="-73.046875" y="-39" width="146.09375" height="78"></rect><g class="label" style="" transform="translate(-43.046875, -24)"><rect></rect><foreignObject width="86.09375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>ConvNeXt-S<br>chi tiết vừa</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-B3-9" data-look="classic" transform="translate(477.5859375, 219)"><rect class="basic label-container" style="" x="-72.9921875" y="-39" width="145.984375" height="78"></rect><g class="label" style="" transform="translate(-42.9921875, -24)"><rect></rect><foreignObject width="85.984375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>ConvNeXt-T<br>chi tiết mịn</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-CBA-13" data-look="classic" transform="translate(266.01953125, 321.5)"><polygon points="15.75,0 215.359375,0 231.109375,-31.5 215.359375,-63 15.75,-63 0,-31.5" class="label-container" transform="translate(-115.5546875,31.5)"></polygon><g class="label" style="" transform="translate(-92.3046875, -24)"><rect></rect><foreignObject width="184.609375" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Chú ý chéo giữa ba nhánh<br>lặp lại qua từng giai đoạn</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-M-14" data-look="classic" transform="translate(266.01953125, 412)"><rect class="basic label-container" style="" x="-105.15625" y="-27" width="210.3125" height="54"></rect><g class="label" style="" transform="translate(-75.15625, -12)"><rect></rect><foreignObject width="150.3125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Gộp đặc trưng 4 mức</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-N-15" data-look="classic" transform="translate(266.01953125, 510)"><rect class="basic label-container" style="" x="-62.34375" y="-39" width="124.6875" height="78"></rect><g class="label" style="" transform="translate(-32.34375, -24)"><rect></rect><foreignObject width="64.6875" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Cổ FPN<br>256 kênh</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-P-16" data-look="classic" transform="translate(513.11328125, 412)"><rect class="basic label-container" style="" x="-111.9375" y="-27" width="223.875" height="54"></rect><g class="label" style="" transform="translate(-81.9375, -12)"><rect></rect><foreignObject width="163.875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Điểm hoặc khung gợi ý</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-PE-17" data-look="classic" transform="translate(513.11328125, 510)"><rect class="basic label-container" style="" x="-86.28125" y="-39" width="172.5625" height="78"></rect><g class="label" style="" transform="translate(-56.28125, -24)"><rect></rect><foreignObject width="112.5625" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Mã hóa gợi ý<br>token 256 chiều</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-D-20" data-look="classic" transform="translate(425.09375, 620)"><rect class="basic label-container" style="" x="-77.109375" y="-39" width="154.21875" height="78"></rect><g class="label" style="" transform="translate(-47.109375, -24)"><rect></rect><foreignObject width="94.21875" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Giải mã mask<br>256×256</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-U-21" data-look="classic" transform="translate(425.09375, 718)"><rect class="basic label-container" style="" x="-89.09375" y="-27" width="178.1875" height="54"></rect><g class="label" style="" transform="translate(-59.09375, -12)"><rect></rect><foreignObject width="118.1875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Phóng về cỡ gốc</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-E-22" data-look="classic" transform="translate(425.09375, 804)"><rect class="basic label-container" style="" x="-73.1171875" y="-27" width="146.234375" height="54"></rect><g class="label" style="" transform="translate(-43.1171875, -12)"><rect></rect><foreignObject width="86.234375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Khớp ellipse</p></span></div></foreignObject></g></g><g class="node default" id="diagram1-flowchart-O-23" data-look="classic" transform="translate(425.09375, 890)"><rect class="basic label-container" style="" x="-61.4375" y="-27" width="122.875" height="54"></rect><g class="label" style="" transform="translate(-31.4375, -12)"><rect></rect><foreignObject width="62.875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>HC (mm)</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="diagram1-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="diagram1-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="diagram1-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(0, 0%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(0, 0%, 88.9215686275%)" stop-opacity="1"></stop></linearGradient></svg></figure>
+<p>Ý tưởng chính: mạng nặng xử lý ảnh nhỏ để hiểu bố cục, mạng nhẹ xử lý ảnh lớn để giữ chi tiết viền. Với video, SonoBase dùng thêm bộ nhớ của SAM2; với ảnh tĩnh như HC18, phần này tắt.</p>
+<h2 id="4-huấn-luyện">4. Huấn luyện</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Giá trị</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hàm mất mát</td>
+<td>20 × focal + Dice + sai số dự đoán IoU + cross-entropy cho việc có vật thể</td>
+</tr>
+<tr>
+<td>Khởi tạo</td>
+<td>Hiera và phần còn lại từ SAM2; ConvNeXt từ trọng số DINO</td>
+</tr>
+<tr>
+<td>Tối ưu</td>
+<td>AdamW, 3e-5 cho encoder và 5e-5 cho phần còn lại</td>
+</tr>
+<tr>
+<td>Lịch</td>
+<td>20 epoch, 8 GPU H200, batch 8 mỗi GPU</td>
+</tr>
+<tr>
+<td>Gợi ý khi học</td>
+<td>Mask chuẩn (50 %), điểm (25 %), khung (25 %)</td>
+</tr>
+</tbody></table></div>
+<h2 id="5-kết-quả-và-lưu-ý">5. Kết quả và lưu ý</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mô hình trên 201 ảnh HC18</th>
+<th>Gợi ý</th>
+<th align="right">MAE (mm)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SonoBase</td>
+<td>Khung từ nhãn</td>
+<td align="right">1,81</td>
+</tr>
+<tr>
+<td>DeepLabV3+ (ResNet-50)</td>
+<td>Không</td>
+<td align="right">2,30</td>
+</tr>
+<tr>
+<td>SonoBase</td>
+<td>Điểm từ nhãn</td>
+<td align="right">2,49</td>
+</tr>
+<tr>
+<td>nnU-Net ResEnc-M</td>
+<td>Không</td>
+<td align="right">2,83</td>
+</tr>
+<tr>
+<td>MedSAM2</td>
+<td>Khung từ nhãn</td>
+<td align="right">3,14</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>So sánh này không ngang điều kiện:</strong> gợi ý của SonoBase lấy từ nhãn của bác sĩ, còn hai mạng chuyên biệt phải tự tìm đầu thai.</li>
+<li>Mô hình cần GPU rất lớn để huấn luyện lại, vượt khả năng của nhóm.</li>
+</ul>
+<p><strong>Độ chắc chắn:</strong> số kênh và cỡ ảnh đọc từ file cấu hình. Kích thước không gian của từng giai đoạn suy ra từ hệ số giảm cỡ chuẩn 4, 8, 16, 32 của Hiera và ConvNeXt.</p>
+</article></main>
+</body></html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HC18 – Bài toán, dữ liệu và pipeline</title>
+<style>
+  :root {
+    --ink: #1f2933; --muted: #5f6b7a; --line: #d5dbe3; --bg: #f7f8fa; --card: #ffffff;
+    --pre: #e8f1fb; --pre-b: #3b7dd8;   /* tiền xử lý / dữ liệu */
+    --feat: #eaf6ee; --feat-b: #2f9e5b; /* đặc trưng + phân loại */
+    --geo: #fdf1e3; --geo-b: #d9822b;   /* hình học */
+    --out: #f3ecfb; --out-b: #8a4fd1;   /* đầu ra / đánh giá */
+    --dl: #fdeaea; --dl-b: #c94141;     /* đối thủ DL */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p, li { max-width: 78ch; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  code { font: 13px/1.4 Consolas, "Cascadia Mono", monospace; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; background: var(--card); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #eef1f5; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .note { font-size: 13px; color: var(--muted); }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 18px; }
+  .toc ol { margin: 4px 0; padding-left: 20px; columns: 2; }
+
+  /* ---- thẻ chung ---- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin-top: 0; }
+  .io { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
+  .io .arrow { align-self: center; font-size: 30px; color: var(--muted); }
+
+  /* ---- sơ đồ dạng luồng ---- */
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .step { position: relative; display: grid; grid-template-columns: 34px 1fr 230px; gap: 12px; align-items: start;
+          background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--c, #999);
+          border-radius: 8px; padding: 10px 14px; }
+  .step .no { width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 700;
+              display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .step .t { font-weight: 700; }
+  .step .d { font-size: 13.5px; color: #374151; }
+  .step .meta { font-size: 12.5px; color: var(--muted); border-left: 1px dashed var(--line); padding-left: 10px; }
+  .step .meta b { color: var(--ink); font-weight: 600; }
+  .down { height: 26px; display: flex; justify-content: center; align-items: center; color: var(--muted); font-size: 12px; position: relative; }
+  .down::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 6px; border-left: 2px solid #9aa5b1; }
+  .down::after { content: ""; position: absolute; left: calc(50% - 6px); bottom: 0; border: 6px solid transparent; border-top: 7px solid #9aa5b1; border-bottom: 0; }
+  .down span { background: var(--bg); padding: 0 6px; position: relative; left: 70px; }
+  .pre { --c: var(--pre-b); } .feat { --c: var(--feat-b); } .geo { --c: var(--geo-b); } .out { --c: var(--out-b); } .dl { --c: var(--dl-b); }
+  .tag { display: inline-block; font-size: 11.5px; padding: 0 7px; border-radius: 10px; margin: 2px 4px 0 0; border: 1px solid; white-space: nowrap; }
+  .tag.ch { color: #3d4b5c; border-color: #b8c2cf; background: #f2f4f7; }
+  .tag.ok { color: #1d6b3d; border-color: #9fd3b2; background: #eaf6ee; }
+  .tag.plan { color: #8a5a12; border-color: #ecc98f; background: #fdf4e3; }
+
+  /* ---- quy trình dự án (các pha) ---- */
+  .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 30px; counter-reset: ph; }
+  .ph { position: relative; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; }
+  .ph h4 { margin: 0 0 4px; font-size: 14px; }
+  .ph ul { margin: 4px 0 0; padding-left: 18px; }
+  .ph .o { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .ph:not(.last)::after { content: "➜"; position: absolute; right: -24px; top: 40%; color: #9aa5b1; font-size: 18px; }
+  .ph.eol::after { content: "↓"; position: absolute; right: 45%; top: auto; bottom: -27px; color: #9aa5b1; font-size: 18px; }
+  .row-rtl { direction: rtl; } .row-rtl > * { direction: ltr; }
+  .row-rtl .ph:not(.last)::after { content: "⬅"; right: auto; left: -24px; }
+
+  /* ---- hai nhánh huấn luyện / suy luận ---- */
+  .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .lane { background: #fff; border: 1px dashed #b8c2cf; border-radius: 10px; padding: 12px; }
+  .lane > h3 { margin: 0 0 8px; }
+  .mini { background: var(--bg); border-left: 5px solid var(--c); border-radius: 6px; padding: 7px 10px; font-size: 13.5px; }
+  .mini + .mini { margin-top: 0; }
+  .vsep { text-align: center; color: #9aa5b1; line-height: 1; padding: 3px 0; }
+
+  /* ---- biểu đồ cột ---- */
+  .bars { display: grid; grid-template-columns: 150px 1fr 60px; gap: 6px 10px; align-items: center; font-size: 13.5px; }
+  .bar { height: 18px; background: var(--pre-b); border-radius: 3px; }
+
+  .legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; font-size: 13px; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; background: var(--c); display: inline-block; }
+
+  @media (max-width: 820px) {
+    .grid2, .lanes, .io { grid-template-columns: 1fr; }
+    .phases { grid-template-columns: 1fr 1fr; } .row-rtl { direction: ltr; } .ph::after { display: none; }
+    .step { grid-template-columns: 34px 1fr; } .step .meta { grid-column: 2; border-left: 0; padding-left: 0; }
+    .toc ol { columns: 1; }
+  }
+  @media print { body { background: #fff; } h2 { break-after: avoid; } .step, .ph, .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Đo chu vi đầu thai nhi trên siêu âm 2D (HC18)</h1>
+<p class="sub">BTL ET4500E – Xử lý ảnh y tế, HK 2026.1 · Sơ đồ quy trình từ đầu đến cuối, mô tả dữ liệu và đầu ra bài toán · Cập nhật 02/12/2026</p>
+
+<div class="toc"><b>Mục lục</b>
+<ol>
+  <li><a href="#bai-toan">Bài toán: đầu vào, đầu ra, ràng buộc</a></li>
+  <li><a href="#du-lieu">Bộ dữ liệu HC18</a></li>
+  <li><a href="#quy-trinh">Quy trình dự án từ đầu đến cuối</a></li>
+  <li><a href="#pipeline">Pipeline xử lý một ảnh</a></li>
+  <li><a href="#train-infer">Huấn luyện theo fold và suy luận trên test</a></li>
+  <li><a href="#danh-gia">Đánh giá và mốc so sánh</a></li>
+  <li><a href="#ha-tang">Hạ tầng chạy thực nghiệm</a></li>
+  <li><a href="#trang-thai">Trạng thái hiện tại</a></li>
+</ol></div>
+
+<!-- =========================================================== -->
+<h2 id="bai-toan">1. Bài toán</h2>
+
+<p>Đề 4 của môn: <i>Determination of fetal head circumference</i>. Cho một ảnh siêu âm 2D chụp ở mặt cắt chuẩn qua đầu thai nhi, hệ thống tự động tìm đường viền hộp sọ, khớp một ellipse và tính chu vi đầu (Head Circumference, HC) theo mm. HC dùng để ước lượng tuổi thai và theo dõi sự phát triển của thai.</p>
+
+<div class="io">
+  <div class="card">
+    <h3>Đầu vào</h3>
+    <ul>
+      <li>Ảnh siêu âm xám 8-bit, <b>800 × 540</b> pixel.</li>
+      <li>Kích thước pixel <b>mm/pixel</b> của riêng ảnh đó (đọc từ file CSV).</li>
+    </ul>
+  </div>
+  <div class="arrow">➜</div>
+  <div class="card">
+    <h3>Đầu ra</h3>
+    <ul>
+      <li><b>HC (mm)</b>: số đo chính.</li>
+      <li><b>Ellipse</b> của hộp sọ: tâm (c<sub>x</sub>, c<sub>y</sub>), hai bán trục a, b và góc quay θ.</li>
+      <li><b>Điểm tin cậy</b> và cờ <code>fallback</code> đánh dấu ca nghi hỏng.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid2" style="margin-top:16px">
+  <div class="card">
+    <h3>Ellipse đầu ra</h3>
+    <svg viewBox="0 0 420 260" width="100%" role="img" aria-label="Sơ đồ ellipse với tâm, hai bán trục a, b và góc θ">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7a"/></marker></defs>
+      <rect x="1" y="1" width="418" height="258" rx="6" fill="#20252b"/>
+      <text x="12" y="20" fill="#9aa5b1" font-size="11">ảnh 800×540 (gốc tọa độ ở góc trên trái, y hướng xuống)</text>
+      <g transform="translate(205,140) rotate(-20)">
+        <ellipse cx="0" cy="0" rx="150" ry="95" fill="none" stroke="#f2f2f2" stroke-width="5" opacity=".35"/>
+        <ellipse cx="0" cy="0" rx="150" ry="95" fill="none" stroke="#f5a524" stroke-width="2.2"/>
+        <line x1="0" y1="0" x2="150" y2="0" stroke="#5ec4ff" stroke-width="2"/>
+        <line x1="0" y1="0" x2="0" y2="-95" stroke="#7ee08a" stroke-width="2"/>
+      </g>
+      <line x1="205" y1="140" x2="300" y2="140" stroke="#9aa5b1" stroke-dasharray="4 3"/>
+      <path d="M260,140 A55,55 0 0,0 256.7,121.2" fill="none" stroke="#e0e0e0" stroke-width="1.5"/>
+      <circle cx="205" cy="140" r="4" fill="#fff"/>
+      <text x="168" y="160" fill="#fff" font-size="13">(c<tspan baseline-shift="sub" font-size="9">x</tspan>, c<tspan baseline-shift="sub" font-size="9">y</tspan>)</text>
+      <text x="268" y="100" fill="#5ec4ff" font-size="14" font-weight="700">a</text>
+      <text x="168" y="92" fill="#7ee08a" font-size="14" font-weight="700">b</text>
+      <text x="266" y="134" fill="#e0e0e0" font-size="13">θ</text>
+      <text x="330" y="235" fill="#f5a524" font-size="12">đường viền sọ</text>
+    </svg>
+    <p class="note">Chu vi tính bằng xấp xỉ Ramanujan rồi nhân với kích thước pixel:<br>
+    <code>HC = π·[3(a+b) − √((3a+b)(a+3b))] × mm/pixel</code><br>
+    a, b phải ở hệ tọa độ ảnh gốc 800×540 (đã hoàn tác mọi phép resize/crop).</p>
+  </div>
+  <div class="card">
+    <h3>Định dạng nộp grand-challenge</h3>
+    <p>Mỗi ảnh test là một dòng CSV, mọi đại lượng độ dài đổi sang mm (<code>src/hc18/eval/submission.py</code>):</p>
+    <table>
+      <tr><th>Cột</th><th>Ý nghĩa</th></tr>
+      <tr><td><code>filename</code></td><td>tên ảnh, ví dụ <code>000_HC.png</code></td></tr>
+      <tr><td><code>center_x_mm</code>, <code>center_y_mm</code></td><td>tâm ellipse</td></tr>
+      <tr><td><code>semi_axes_a_mm</code>, <code>semi_axes_b_mm</code></td><td>hai bán trục</td></tr>
+      <tr><td><code>angle_rad</code></td><td>góc quay θ (radian)</td></tr>
+    </table>
+    <p class="note">Cần đối chiếu lại thứ tự cột với trang challenge trước khi nộp.</p>
+    <h3>Ràng buộc của giảng viên</h3>
+    <ul>
+      <li><b>Không dùng học sâu</b> (CNN, Transformer, Mamba, đặc trưng từ mạng pretrained).</li>
+      <li>Được dùng xử lý ảnh cổ điển, học máy cổ điển (RF, Extra Trees, LightGBM, CatBoost) và tối ưu hình học.</li>
+      <li>Mỗi bước phải giải thích được.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- =========================================================== -->
+<h2 id="du-lieu">2. Bộ dữ liệu HC18</h2>
+
+<p>Nguồn: <a href="https://hc18.grand-challenge.org/">HC18 grand-challenge</a>, dữ liệu trên Zenodo (record 1327317), từ bài van den Heuvel và cộng sự, <i>PLoS ONE</i> 2018. Ảnh thu tại Radboud UMC (Hà Lan), mỗi ảnh được một người siêu âm có kinh nghiệm vẽ đường viền hộp sọ dạng ellipse. Tải về bằng <code>bash scripts/download_data.sh</code> vào <code>data/raw/</code>.</p>
+
+<table>
+  <tr><th></th><th>Tập huấn luyện</th><th>Tập test</th></tr>
+  <tr><td>Số ảnh</td><td class="n">999</td><td class="n">335</td></tr>
+  <tr><td>Kích thước ảnh</td><td>800 × 540, xám</td><td>800 × 540, xám</td></tr>
+  <tr><td>Nhãn</td><td>ảnh nhị phân <code>*_HC_Annotation.png</code> chứa <b>đường viền</b> ellipse (không tô đặc)</td><td>ẩn, chỉ chấm qua grand-challenge</td></tr>
+  <tr><td>File CSV</td><td><code>filename, pixel size(mm), head circumference (mm)</code></td><td><code>filename, pixel size(mm)</code></td></tr>
+  <tr><td>Kích thước pixel (mm)</td><td>0,049 – 0,393 (trung vị 0,128)</td><td>0,053 – 0,371 (trung vị 0,125)</td></tr>
+  <tr><td>HC tham chiếu (mm)</td><td>44,3 – 346,4 (trung bình 174,4)</td><td>–</td></tr>
+  <tr><td>Số ca (tiền tố tên file)</td><td>806 ca; 164 ca có từ 2 đến 4 ảnh</td><td>–</td></tr>
+</table>
+<p class="note">Số liệu tính trực tiếp từ hai file CSV trong <code>data/raw/</code> ngày 02/12/2026. Các ảnh cùng ca có dạng <code>010_HC.png</code>, <code>010_2HC.png</code>.</p>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Phân bố theo tam cá nguyệt (tập huấn luyện)</h3>
+    <div class="bars">
+      <span>T1 (&lt; 14 tuần)</span><div class="bar" style="width:22%"></div><span class="n">154</span>
+      <span>T2 (14 – 27 tuần)</span><div class="bar" style="width:100%"></div><span class="n">701</span>
+      <span>T3 (≥ 28 tuần)</span><div class="bar" style="width:20.5%"></div><span class="n">144</span>
+    </div>
+    <p class="note">Tuổi thai ước lượng từ HC tham chiếu bằng công thức Hadlock (1982), khoảng 11,4 – 40,1 tuần. Chỉ dùng để chia fold và báo cáo theo nhóm, <b>không</b> đưa vào mô hình.</p>
+  </div>
+  <div class="card">
+    <h3>Đã kiểm tra trên dữ liệu</h3>
+    <ul>
+      <li>Fit ellipse qua pixel viền của nhãn, tính Ramanujan × pixel size: khớp cột HC trong CSV, lệch trung bình 0,006 mm, lớn nhất 0,02 mm (120 ảnh ngẫu nhiên, <code>tests/test_data.py</code>).</li>
+      <li>Độ phóng to khác nhau gần 8 lần giữa các ảnh, nên một pixel ở T1 nhỏ hơn nhiều so với ở T3. Mô hình nhận thêm <code>mm/pixel</code> làm đặc trưng.</li>
+      <li>Cần xác định nhãn bám mép trong, giữa hay ngoài dải sọ sáng: lệch vài pixel đã làm sai vài mm.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Chia fold</h3>
+<p>5 fold, <b>nhóm theo ca</b> (ảnh cùng ca luôn chung một fold) và <b>phân tầng theo tam cá nguyệt</b> (<code>StratifiedGroupKFold</code>, seed 42). File <code>configs/splits/folds_v1.csv</code> dùng chung cho mọi mô hình, kể cả các mô hình DL đối chứng. Mọi bước học đặc trưng, prior, tinh chỉnh và hiệu chỉnh chỉ được dùng phần train của từng fold.</p>
+
+<!-- =========================================================== -->
+<h2 id="quy-trinh">3. Quy trình dự án từ đầu đến cuối</h2>
+
+<p class="legend">
+  <span class="pre"><i></i>Dữ liệu</span><span class="feat"><i></i>Mô hình của nhóm (không DL)</span>
+  <span class="geo"><i></i>Thực nghiệm, ablation</span><span class="out"><i></i>Đánh giá, báo cáo</span><span class="dl"><i></i>Đối thủ DL (<code>compare/</code>)</span>
+</p>
+
+<div class="phases">
+  <div class="ph pre"><h4>① Dữ liệu</h4>
+    <ul><li>Tải HC18, kiểm tra md5</li><li>Đọc nhãn viền → ellipse GT</li><li>Kiểm tra HC tái lập khớp CSV</li></ul>
+    <div class="o">→ <code>data/raw/</code></div></div>
+  <div class="ph pre"><h4>② Khám phá + chia fold</h4>
+    <ul><li>EDA: pixel size, HC, tam cá nguyệt</li><li>5 fold theo ca, phân tầng theo T1/T2/T3</li></ul>
+    <div class="o">→ <code>folds_v1.csv</code></div></div>
+  <div class="ph feat"><h4>③ Baseline của nhóm</h4>
+    <ul><li>CLAHE → đặc trưng → LightGBM</li><li>Hough → DP cực → RANSAC ellipse</li><li>CV 5 fold</li></ul>
+    <div class="o">→ <code>experiment=baseline</code></div></div>
+  <div class="ph feat eol last"><h4>④ Baseline đối chứng cổ điển</h4>
+    <ul><li>Tái lập van den Heuvel 2018</li><li>CSP, IRHT, DoGEll, Otsu + Chan–Vese</li></ul>
+    <div class="o">→ cùng fold, cùng metric</div></div>
+</div>
+<div class="phases row-rtl" style="margin-top:26px">
+  <div class="ph geo"><h4>⑤ Cải tiến + ablation</h4>
+    <ul><li>Tiền xử lý: median, bilateral, SRAD…</li><li>Đặc trưng, bộ phân loại (RF/ET/LGBM)</li><li>Đa giả thuyết, DP khép kín, bộ chọn ellipse</li></ul>
+    <div class="o">→ <code>run_grid.sh</code>, sweep W&amp;B</div></div>
+  <div class="ph geo"><h4>⑥ Chốt cấu hình</h4>
+    <ul><li>Chọn theo ADF CV (không theo test)</li><li>Sao chép vào <code>experiment/final.yaml</code></li></ul>
+    <div class="o">→ cấu hình đóng băng</div></div>
+  <div class="ph out"><h4>⑦ Test chính thức</h4>
+    <ul><li>Trung bình 5 model fold trên 335 ảnh</li><li>Xuất CSV, nộp grand-challenge</li></ul>
+    <div class="o">→ <code>make_submission.sh</code></div></div>
+  <div class="ph out last"><h4>⑧ Báo cáo</h4>
+    <ul><li>Bảng theo tam cá nguyệt, ca lỗi</li><li>Hình sinh từ <code>viz/figures.py</code></li><li>So với baseline và đối thủ DL</li></ul>
+    <div class="o">→ <code>reports/</code></div></div>
+</div>
+<p class="note" style="margin-top:8px">Đọc hàng dưới từ phải sang trái (⑤ → ⑧). Pha ⑤ lặp nhiều vòng: mỗi lần chỉ đổi một thành phần để đo đóng góp của nó.</p>
+
+<div class="card dl" style="border-left:6px solid var(--dl-b); margin-top:14px">
+  <b>Nhánh song song: đối thủ không giới hạn (giảng viên đã đồng ý ngày 01/12/2026).</b>
+  nnU-Net v2, U-Net + ResNet34, DAG V-Net, SAMUS, MedSAM, FetalCLIP chạy trong thư mục riêng <code>compare/</code> với môi trường riêng (PyTorch, GPU), không bao giờ được import vào <code>src/hc18</code>. Cùng <code>folds_v1.csv</code>; mask của chúng được fit ellipse bằng cùng hàm <code>fit_direct</code> và chấm bằng cùng <code>hc18.eval</code>, nên khác biệt chỉ nằm ở bước phân vùng. Model chốt của nhóm và 1–2 đối thủ mạnh nhất được nộp lên tập test.
+</div>
+
+<!-- =========================================================== -->
+<h2 id="pipeline">4. Pipeline xử lý một ảnh</h2>
+
+<p>Đây là đường đi của một ảnh khi suy luận, theo cấu hình <code>experiment=baseline</code>. Mỗi khối là một module chọn theo tên trong YAML, nên có thể thay từng khối để làm ablation. Thẻ <span class="tag ch">Ch</span> ghi chương của môn học dùng để giải thích bước đó trong báo cáo.</p>
+
+<div class="flow">
+  <div class="step pre"><div class="no">0</div>
+    <div><div class="t">Đầu vào</div><div class="d">Ảnh 800×540 và <code>mm/pixel</code> từ CSV.</div></div>
+    <div class="meta"><b>Module:</b> <code>data/dataset.py</code></div></div>
+  <div class="down"></div>
+
+  <div class="step pre"><div class="no">1</div>
+    <div><div class="t">Đưa về độ phân giải làm việc</div><div class="d">Thu nhỏ hệ số 0,5 → 400×270 (nhanh khoảng 4 lần). <code>mm/pixel</code> làm việc = pixel size / 0,5. Ellipse cuối cùng được phóng lại về pixel gốc trước khi tính HC.</div>
+      <span class="tag ok">đã cài</span></div>
+    <div class="meta"><b>Config:</b> <code>data.scale = 0.5</code></div></div>
+  <div class="down"></div>
+
+  <div class="step pre"><div class="no">2</div>
+    <div><div class="t">Tiền xử lý: giảm nhiễu speckle, tăng tương phản</div><div class="d">Mặc định CLAHE (clip 2,0, lưới 8×8). Biến thể: không xử lý, median + CLAHE, bilateral + CLAHE. Dự kiến thêm SRAD, NLM.</div>
+      <span class="tag ch">Ch2 khử nhiễu</span><span class="tag ch">Ch3 tăng cường</span><span class="tag ok">đã cài 4 biến thể</span></div>
+    <div class="meta"><b>Module:</b> <code>preprocess/</code><br><b>Config:</b> <code>preprocess=clahe</code></div></div>
+  <div class="down"></div>
+
+  <div class="step feat"><div class="no">3</div>
+    <div><div class="t">Đặc trưng thủ công đa tỉ lệ cho từng pixel</div><div class="d">23 kênh đặc trưng, σ ∈ {1, 2, 4}:
+      cường độ đã làm mịn (4), độ lớn gradient (3), trị riêng Hessian và độ “gờ sáng” của dải sọ (9), trung bình và độ lệch chuẩn cục bộ cửa sổ 7 và 15 (4), vị trí: độ sâu và khoảng cách tới tâm ảnh (2), <code>mm/pixel</code> (1).
+      Dự kiến thêm Haar-like, Gabor, phase symmetry.</div>
+      <span class="tag ch">Ch4 biên, ROI</span><span class="tag ch">Ch6 kết cấu</span><span class="tag ok">đã cài</span></div>
+    <div class="meta"><b>Module:</b> <code>features/</code><br><b>Đầu ra:</b> tensor H×W×23</div></div>
+  <div class="down"></div>
+
+  <div class="step feat"><div class="no">4</div>
+    <div><div class="t">Bộ phân loại pixel → bản đồ xác suất hộp sọ</div><div class="d">Phân loại từng pixel: “nằm trên đường viền sọ” hay không. Mặc định LightGBM (300 cây, 63 lá); đối chứng Random Forest, Extra Trees. Trên tập test lấy trung bình 5 model của 5 fold.</div>
+      <span class="tag ch">Ch7 phân loại</span><span class="tag ok">đã cài</span></div>
+    <div class="meta"><b>Module:</b> <code>pixelclf/models.py</code><br><b>Đầu ra:</b> ảnh xác suất P ∈ [0, 1], lưu PNG 8-bit</div></div>
+  <div class="down"></div>
+
+  <div class="step geo"><div class="no">5</div>
+    <div><div class="t">Sinh nhiều giả thuyết tâm đầu</div><div class="d">Ngưỡng P ≥ 0,5 lấy điểm sọ. Hough đường tròn (3 đỉnh, bán kính giới hạn bởi HC 40–380 mm) và tâm của một ellipse RANSAC trên toàn bộ điểm sọ. Giữ nhiều ứng viên vì định vị sai tâm là nguyên nhân chính gây ca lỗi lớn ở baseline gốc.</div>
+      <span class="tag ch">Ch4 Hough</span><span class="tag ch">Ch5 hình dạng</span><span class="tag ok">đã cài</span></div>
+    <div class="meta"><b>Module:</b> <code>geometry/hypotheses.py</code><br><b>Đầu ra:</b> tối đa 4 tâm ứng viên</div></div>
+  <div class="down"></div>
+
+  <div class="step geo"><div class="no">6</div>
+    <div><div class="t">Quy hoạch động trong tọa độ cực</div><div class="d">Với mỗi tâm, lấy mẫu lại P trên lưới (180 góc × 160 bán kính). Tìm đường khép kín, mỗi góc một bán kính, có tổng xác suất lớn nhất; giữa hai góc kề nhau bán kính chỉ đổi tối đa 2 mẫu, có phạt khi nhảy. Cách này nối được qua đoạn sọ mờ hoặc bị bóng âm che. Bỏ các điểm có P &lt; 0,2.</div>
+      <span class="tag ch">Ch4 phân vùng</span><span class="tag ok">đã cài</span><span class="tag plan">kế hoạch: DP hai lớp mép trong/ngoài</span></div>
+    <div class="meta"><b>Module:</b> <code>geometry/polar_dp.py</code><br><b>Đầu ra:</b> 180 điểm biên / tâm</div></div>
+  <div class="down"></div>
+
+  <div class="step geo"><div class="no">7</div>
+    <div><div class="t">Khớp ellipse bền vững</div><div class="d">RANSAC (300 vòng, ngưỡng 1,5 px) + khớp ellipse trực tiếp theo bình phương tối thiểu, loại điểm ngoại lai.</div>
+      <span class="tag ch">Ch5 hình dạng</span><span class="tag ok">đã cài</span><span class="tag plan">kế hoạch: IRLS, robust loss</span></div>
+    <div class="meta"><b>Module:</b> <code>geometry/ellipse_fit.py</code><br><b>Đầu ra:</b> 1 ellipse / tâm</div></div>
+  <div class="down"></div>
+
+  <div class="step geo"><div class="no">8</div>
+    <div><div class="t">Chấm điểm và chọn ứng viên</div><div class="d"><code>score = support × inlier_frac</code>: support là xác suất trung bình dọc ellipse, inlier_frac là tỉ lệ góc ủng hộ ellipse. Chỉ nhận ellipse hợp lý lâm sàng: tỉ số trục b/a ≥ 0,6 và HC trong 40–380 mm. Không có ứng viên hợp lý thì lấy ứng viên tốt nhất và bật cờ <code>fallback</code>.</div>
+      <span class="tag ok">đã cài</span><span class="tag plan">kế hoạch: bộ chọn học từ dữ liệu, prior chỉ số đầu</span></div>
+    <div class="meta"><b>Module:</b> <code>geometry/select.py</code></div></div>
+  <div class="down"></div>
+
+  <div class="step out"><div class="no">9</div>
+    <div><div class="t">Đầu ra</div><div class="d">Phóng ellipse về pixel gốc 800×540 → HC = Ramanujan(a, b) × pixel size (mm). Lưu JSON: ellipse, score, support, inlier_frac, số ứng viên, fallback, thời gian chạy.</div>
+      <span class="tag plan">kế hoạch: hiệu chỉnh lệch mép (bias) học trên train</span></div>
+    <div class="meta"><b>Module:</b> <code>geometry/hc.py</code><br><b>Đầu ra:</b> <code>geometry-&lt;k&gt;/…/&lt;ảnh&gt;.json</code></div></div>
+</div>
+
+<!-- =========================================================== -->
+<h2 id="train-infer">5. Huấn luyện theo fold và suy luận trên test</h2>
+
+<div class="lanes">
+  <div class="lane">
+    <h3>Cross-validation (999 ảnh, 5 fold)</h3>
+    <div class="mini pre"><b>samples</b>: mỗi ảnh train lấy 3000 pixel. 40% dương (cách ellipse chuyên gia ≤ 1,5 px), phần âm gồm 40% “âm khó” sát viền (≤ 15 px) và còn lại ở xa.</div>
+    <div class="vsep">↓</div>
+    <div class="mini feat"><b>model</b>: với mỗi fold f, huấn luyện bộ phân loại trên pixel của 4 fold còn lại → <code>fold&lt;f&gt;.joblib</code>.</div>
+    <div class="vsep">↓</div>
+    <div class="mini feat"><b>probmap (oof)</b>: model fold f dự đoán các ảnh của fold f, là ảnh nó chưa từng thấy.</div>
+    <div class="vsep">↓</div>
+    <div class="mini geo"><b>geometry (oof)</b>: bước 5–9 ở mục 4.</div>
+    <div class="vsep">↓</div>
+    <div class="mini out"><b>eval</b>: so với ellipse GT → <code>per_image.csv</code>, <code>summary.json</code>, bảng theo tam cá nguyệt, log lên W&amp;B.</div>
+  </div>
+  <div class="lane">
+    <h3>Test chính thức (335 ảnh)</h3>
+    <div class="mini feat"><b>model</b>: dùng lại 5 model fold đã có (không huấn luyện lại).</div>
+    <div class="vsep">↓</div>
+    <div class="mini feat"><b>probmap (test)</b>: trung bình xác suất của 5 model.</div>
+    <div class="vsep">↓</div>
+    <div class="mini geo"><b>geometry (test)</b>: bước 5–9 ở mục 4.</div>
+    <div class="vsep">↓</div>
+    <div class="mini out"><b>submission</b>: CSV theo định dạng challenge → <code>reports/submissions/</code> → nộp grand-challenge.</div>
+    <p class="note" style="margin-top:12px">Chỉ chạy nhánh này với cấu hình đã chốt (<code>experiment=final</code>). Không dùng điểm test để chọn cấu hình hay tinh chỉnh.</p>
+  </div>
+</div>
+
+<!-- =========================================================== -->
+<h2 id="danh-gia">6. Đánh giá và mốc so sánh</h2>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Chỉ số cho từng ảnh</h3>
+    <table>
+      <tr><th>Chỉ số</th><th>Cách tính</th></tr>
+      <tr><td><b>ADF</b> (chính)</td><td>|HC dự đoán − HC tham chiếu|, mm</td></tr>
+      <tr><td>DF</td><td>sai số có dấu, mm (cho biết đo dư hay thiếu)</td></tr>
+      <tr><td>Dice</td><td>trùng lắp hai ellipse đã tô đặc, ở 800×540</td></tr>
+      <tr><td>Hausdorff</td><td>khoảng cách lớn nhất giữa hai đường viền, mm</td></tr>
+      <tr><td>Thất bại</td><td>ADF &gt; 10 mm</td></tr>
+      <tr><td>Thời gian</td><td>giây/ảnh cho bước hình học, CPU</td></tr>
+    </table>
+    <p class="note">Tổng hợp: trung bình ± độ lệch chuẩn, trung vị, P95, tỉ lệ thất bại, tách riêng T1/T2/T3.</p>
+  </div>
+  <div class="card">
+    <h3>Mốc so sánh (số công bố trên test 335 ảnh)</h3>
+    <table>
+      <tr><th>Phương pháp</th><th>ADF (mm)</th><th>Dice (%)</th><th>HD (mm)</th></tr>
+      <tr><td>van den Heuvel 2018, System C (không DL)</td><td class="n">2,8 ± 3,3</td><td class="n">97,0 ± 2,8</td><td class="n">2,0 ± 1,6</td></tr>
+      <tr><td>&nbsp;&nbsp;T1 / T2 / T3</td><td class="n">3,1 / 2,4 / 4,8</td><td class="n">94,4 / 97,6 / 97,2</td><td class="n">1,7 / 1,8 / 3,3</td></tr>
+      <tr><td>Người đo thứ hai, T1 / T2 / T3</td><td class="n">1,8 / 3,7 / 5,4</td><td>–</td><td>–</td></tr>
+      <tr><td>Các mô hình DL đã công bố</td><td class="n">≈ 1,75 – 1,97</td><td>–</td><td>–</td></tr>
+      <tr><td>Nhóm (CV nội bộ)</td><td><i>chưa có</i></td><td><i>chưa có</i></td><td><i>chưa có</i></td></tr>
+    </table>
+    <p class="note">Nguồn: <code>docs/papers/papers.md</code> mục 3.3. Kết quả CV nội bộ chỉ dùng để chọn phương pháp, không so trực tiếp với số trên test. Chỉ nói “vượt SOTA” khi đối thủ, dữ liệu và giao thức đã được xác minh tương đương.</p>
+  </div>
+</div>
+
+<!-- =========================================================== -->
+<h2 id="ha-tang">7. Hạ tầng chạy thực nghiệm</h2>
+
+<ul>
+  <li><b>Chạy theo stage, tiếp tục được khi bị ngắt.</b> <code>pipeline/runner.py</code> chạy lần lượt samples → model → probmap → geometry → eval. Mỗi đơn vị là một file ghi nguyên tử trong <code>data/interim/state/&lt;stage&gt;-&lt;khóa&gt;/</code> và được bỏ qua nếu đã có. Khóa là hash nối chuỗi của config các stage trước, nên đổi một tham số hình học sẽ không phải huấn luyện lại bộ phân loại.</li>
+  <li><b>Đồng bộ qua W&amp;B Artifacts.</b> Mỗi thư mục stage được sao lên một artifact cùng tên, giúp Colab/Kaggle chạy tiếp qua nhiều phiên và nhiều tài khoản.</li>
+  <li><b>Lối vào duy nhất là script bash:</b> <code>run_experiment.sh</code>, <code>run_grid.sh</code> (ablation), <code>sweep_*.sh</code>, <code>make_figures.sh</code>, <code>make_submission.sh</code>. Danh sách đủ: <code>docs/SETUP.md</code>.</li>
+  <li><b>Hình trong báo cáo</b> chỉ sinh từ <code>viz/figures.py</code>: tổng quan dữ liệu, scatter HC, Bland–Altman, sai số theo tam cá nguyệt, ca tệ nhất, các bước pipeline.</li>
+  <li>Test <code>test_no_deep_learning_imports_in_src</code> chặn mọi import thư viện DL trong <code>src/</code>.</li>
+</ul>
+
+<!-- =========================================================== -->
+<h2 id="trang-thai">8. Trạng thái hiện tại (02/12/2026)</h2>
+
+<table>
+  <tr><th>Hạng mục</th><th>Trạng thái</th></tr>
+  <tr><td>Dữ liệu HC18 trong <code>data/raw/</code>, kiểm tra HC tái lập</td><td><span class="tag ok">xong</span></td></tr>
+  <tr><td>Code pipeline baseline (bước 0–9), metric, file nộp bài</td><td><span class="tag ok">đã viết</span> chưa chạy CV đầy đủ</td></tr>
+  <tr><td>Môi trường uv, <code>folds_v1.csv</code>, smoke test</td><td><span class="tag plan">chờ</span> cần cài uv rồi chạy <code>make_splits.sh</code></td></tr>
+  <tr><td>Baseline đối chứng cổ điển (van den Heuvel, CSP, IRHT, DoGEll, Chan–Vese)</td><td><span class="tag plan">chưa làm</span></td></tr>
+  <tr><td>Cải tiến (Haar/Gabor, SRAD, DP hai lớp, bộ chọn học, hiệu chỉnh bias)</td><td><span class="tag plan">chưa làm</span></td></tr>
+  <tr><td>Đối thủ DL trong <code>compare/</code></td><td><span class="tag plan">chưa làm</span> cần GPU</td></tr>
+  <tr><td>Kết quả CV và test</td><td><span class="tag plan">chưa có</span></td></tr>
+</table>
+
+<p class="note">Tài liệu liên quan: <code>docs/HC18_RESEARCH_PLAN.md</code> (kế hoạch), <code>docs/DATA.md</code> (dữ liệu), <code>docs/papers/papers.md</code> (tài liệu tham khảo, đối thủ), <code>docs/EXPERIMENTS.md</code> (nhật ký thực nghiệm).</p>
+
+</main>
+</body>
+</html>

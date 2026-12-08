@@ -1,5 +1,7 @@
 # Kế hoạch đo chu vi đầu thai nhi không dùng học sâu
 
+> **Cập nhật 08/12/2026:** giảng viên đã cho phép dùng học sâu. Tài liệu này chỉ còn mô tả nhánh cổ điển; đề xuất mới ở [BAO_CAO_EDA_MO_HINH.html](BAO_CAO_EDA_MO_HINH.html).
+
 ## 1. Bài toán và mục tiêu
 
 Xây dựng hệ thống tự động đo chu vi đầu thai nhi (Head Circumference — HC) trên ảnh siêu âm 2D ở mặt cắt chuẩn.

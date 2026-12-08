@@ -1,11 +1,12 @@
 # Tài liệu tham khảo: đo chu vi đầu thai nhi (HC)
 
-Ngày tổng hợp: 01/12/2026. Gồm ba phần:
+Tổng hợp ngày 01/12/2026, cập nhật ngày 09/12/2026. Gồm các phần:
 
 1. [Agent Claude tìm](#1-agent-claude-tìm)
 2. [Codex tìm](#2-codex-tìm) (`gpt-6.2-sol`, effort medium, chạy độc lập)
 3. [Audit](#3-audit): đối chiếu, sửa lỗi, danh sách chốt. **Khi trích dẫn, chỉ dùng số liệu theo phần 3.**
 4. [Đối thủ cho sweep](#4-đối-thủ-cho-sweep-không-giới-hạn-được-dùng-dl): model không giới hạn (được dùng DL) sẽ chạy thật để so với model của nhóm
+5. [Trang chi tiết từng mô hình](#5-trang-chi-tiết-từng-mô-hình): EDA, kích thước dữ liệu từng bước, sơ đồ kiến trúc
 
 **HC18 là gì?** Bộ dữ liệu công khai của [HC18 Grand Challenge](https://hc18.grand-challenge.org/) (Radboud, 2018): 999 ảnh siêu âm 2D đầu thai nhi có nhãn (đường viền ellipse và HC tính bằng mm) và 335 ảnh test bị ẩn nhãn, phải nộp lên trang cuộc thi để biết điểm. Vì mọi bài dùng chung bộ này, kết quả trên 335 ảnh test chính thức so sánh trực tiếp được với nhau.
 
@@ -94,7 +95,7 @@ Kết quả **thô** của Codex.
 
 - **DOI:** các DOI ở bảng 1.1, 1.2 (trừ các bài trong đoạn "không so sánh được") và bốn DOI tra thêm cho Codex được đối chiếu tên bài, tác giả, nơi đăng qua Crossref. Tất cả khớp.
 - **Số liệu:** mình mở lại bảng toàn văn của bài HC18 (PMC6107118), bảng HC của Ciurte (PMC4091944), preprint của Foi, và abstract qua Europe PMC / OpenAlex.
-- Không truy cập được leaderboard của grand-challenge, nên **thứ hạng và SOTA hiện tại chưa xác minh**.
+- Bảng xếp hạng grand-challenge: đọc ngày 09/12/2026, xem mục 3.5.
 
 Mức tin cậy: ✅ mình đã đối chiếu với nguồn gốc · 🔶 hai bên tìm độc lập và khớp nhau · ⚪ chỉ một bên, mình chưa kiểm tra · ⚠️ có dấu hiệu đáng ngờ hoặc không so sánh được.
 
@@ -128,16 +129,16 @@ Mức tin cậy: ✅ mình đã đối chiếu với nguồn gốc · 🔶 hai b
 
 | Phương pháp | ADF | Tin cậy | Ghi chú |
 |---|---|---|---|
-| FDB-Net 2022 | 1,75±1,60 | ✅ abstract | Giao thức test chưa nêu trong abstract |
-| DAG V-Net 2021 | 1,77±1,69 | ✅ abstract | Báo thứ hạng challenge |
+| FDB-Net 2022 | 1,75±1,60 | ✅ bảng xếp hạng | Test chính thức, hạng 15 |
+| DAG V-Net 2021 | 1,77±1,69 | ✅ bảng xếp hạng | Test chính thức, hạng 21–27 (nhiều lần nộp) |
 | Alzubaidi 2022 | 1,87 | ✅ abstract | Agent Claude ghi: nộp challenge |
 | Fiorentino 2021 | 1,90±1,76 | ✅ abstract | Chính thức 🔶 |
 | Moccia 2021 | 1,95±1,92 | ✅ abstract | Chính thức 🔶 |
 | Zeng W. 2022 | 1,97±1,89 | ✅ abstract | Test HC18 |
-| Dubey 2024 | 1,67 | ✅ abstract | ⚠️ Chưa rõ cách chia |
-| Hekal 2025 | 1,11±1,3 | 🔶 | ⚠️ Xem 3.2 |
+| Dubey 2024 | 1,67 | ✅ abstract | ⚠️ Chưa rõ cách chia; không có trên bảng xếp hạng |
+| Hekal 2025 | 1,11±1,3 | 🔶 | ⚠️ Xem 3.2; không có trên bảng xếp hạng |
 
-Câu viết an toàn cho báo cáo: *"Các phương pháp deep learning đánh giá trên tập test chính thức báo cáo ADF khoảng 1,75–1,97 mm; baseline cổ điển của HC18 là 2,8 mm."*
+Câu viết an toàn cho báo cáo: *"Các phương pháp deep learning đánh giá trên tập test chính thức báo cáo ADF khoảng 1,75–1,97 mm; baseline cổ điển của HC18 là 2,8 mm. Trên bảng xếp hạng (09/12/2026), ngoài ba bài nộp 0,74–0,81 mm của cùng một tài khoản, kết quả tốt nhất là 1,69 mm."*
 
 **ISBI-2012 (dữ liệu khác, chỉ để mô tả liên quan):** số của Foi, Ciurte, Stebbing, Sun, Ponomarev ở bảng 1.1 đã khớp bảng so sánh trong bài HC18 ✅. Không so trực tiếp với kết quả trên HC18.
 
@@ -166,7 +167,43 @@ Quy tắc so sánh:
 - Baseline không cần huấn luyện cần một nhánh riêng trong `pipeline/runner.py` (hiện runner luôn huấn luyện bộ phân loại pixel).
 - Khi cài xong, gom vào `configs/grids/compare_baselines.yaml` và chạy bằng `bash scripts/run_grid.sh`.
 
+### 3.5 Bảng xếp hạng chính thức
+
+Nguồn: [HC18 leaderboard](https://hc18.grand-challenge.org/evaluation/challenge/leaderboard/), đọc ngày 09/12/2026, 2.277 bài nộp. Số là trung bình ± độ lệch chuẩn trên 335 ảnh test.
+
+| Hạng | Tài khoản, ngày nộp | ADF (mm) | DF (mm) | Dice (%) | HD (mm) | Phương pháp (theo ghi chú của người nộp) |
+|---:|---|---|---|---|---|---|
+| 1, 1, 3 ⚠️ | karanchand2525, 06/2023 | 0,74±0,73 (×2); 0,81±1,26 | 0,14; 0,21 | 99,43; 99,41 | 0,39; 0,41 | nnU-Net, 1 fold và 5 fold |
+| 4 | shubham25, 06/2026 | **1,69±1,60** | 0,28±2,31 | 98,14±0,99 | 1,14±0,62 | Ensemble 25 mô hình, EfficientNet-B4/B5 |
+| 5 | sora., 10/2026 | 1,71±1,63 | 0,21±2,35 | 98,20±0,97 | 1,12±0,64 | Ensemble 10 U-Net/EfficientNet-B4, TTA |
+| 7 | THU_XBSJ, 08/2019 | 1,72±1,55 | −0,05±2,31 | 98,10±0,93 | 1,17±0,64 | Attention U-Net |
+| 10 | pranta, 11/2026 | 1,72±1,68 | 0,07±2,41 | 98,12±1,08 | 1,14±0,68 | nnU-Net |
+| 15 | YCR, 11/2021 | 1,75±1,60 | 0,08±2,37 | 97,98±1,30 | 1,20±0,68 | FDB-Net |
+| 17 | DGUT_luli, 02/2025 | 1,76±1,74 | 0,13±2,47 | 98,06±1,06 | 1,18±0,71 | YOLOv11 + MedSAM |
+| 21 | dearxiaojinmao, 02/2020 | 1,77±1,70 | 0,09±2,45 | 97,93±1,25 | 1,27±0,80 | DAG V-Net |
+
+- **Ba bài đầu bảng là ngoại lệ chưa giải thích được.** Cùng phương pháp nnU-Net, tài khoản khác đạt 1,72–1,78. Chưa tìm thấy bài báo đi kèm. Không dùng làm mốc chính, nhưng phải nhắc tới khi nói về thứ hạng.
+- **Từ hạng 4 đến hạng 60 chỉ cách nhau 0,11 mm** (1,69–1,80).
+- Khoảng 457 bài nộp dưới 2,0 mm và 1.255 bài dưới 2,8 mm; trung vị 2,55 mm.
+- ELLIPSE-YOLO tự nhận 1,56 mm, hạng 4: không có trên bảng tại ngày đọc.
+- Sai lệch có dấu của nhóm đầu gần 0, nên sai số còn lại chủ yếu là ngẫu nhiên (độ lệch chuẩn khoảng 2,3–2,5 mm).
+
 ## 4. Đối thủ cho sweep (không giới hạn, được dùng DL)
+
+> **Cập nhật 09/12/2026:** giảng viên đã cho phép dùng DL cho cả model của nhóm. Danh sách rút gọn ở mục 4.0 thay cho thứ tự ưu tiên ở 4.1. Chưa model nào được tải về hay chạy.
+
+### 4.0 Danh sách rút gọn và kiểm tra rò rỉ
+
+| Model | Vai trò | Đã học trên HC18? | Sai số HC và cách đánh giá |
+|---|---|---|---|
+| U-Net ResNet-34 ImageNet ([smp](https://github.com/qubvel-org/segmentation_models.pytorch), MIT) | Nền của model đề xuất | Không | 2,35 mm, 200 ảnh tách từ train, 256×256 ([FETALFusion](https://arxiv.org/abs/2610.17951), bản thảo). Mã nguồn chia ngẫu nhiên theo từng ảnh, không theo mã số ⚠️ |
+| DINOv2-small tinh chỉnh ([fetalseg](https://github.com/mohammed-mrabet/fetalseg), MIT, không kèm trọng số) | Đối thủ dùng foundation model | Không | 1,76±1,64 mm, 5 fold, 999 ảnh; T1/T2/T3 1,33/1,58/3,08. Tính lại từ file dự đoán của tác giả ✅. Dự án cá nhân; chọn epoch trên chính fold chấm ⚠️ |
+| nnU-Net v2 ResEnc-M 2D | Đối thủ chính | Không | 1,72 mm trên test chính thức (hạng 10, mục 3.5). Theo bài SonoBase: 2,83 mm, 201 ảnh tách từ train; 2,31 nếu bỏ một ca sai 108 mm ([SonoBase](https://arxiv.org/abs/2609.19230), bản thảo, công thức chu vi khác) |
+| SonoBase (trọng số CC BY-NC 4.0) | Chỉ trích số | **Có** | 1,81 mm (box) / 2,49 mm (điểm), prompt lấy từ nhãn |
+| UltraSam (CC BY-NC-SA 4.0) | Loại | **Có, 999 ảnh** ([bài báo](https://arxiv.org/abs/2411.16222), bảng 1) | Không có |
+| SAMUS; bản tự động là AutoSAMUS | Dự phòng | Không (US30K gồm TN3K, DDTI, TG3K, BUSI, UDIAT, CAMUS, HMC-QU) | Không có |
+| FetalCLIP (CC BY-NC 4.0) | Dự phòng | Không (học trước trên dữ liệu bệnh viện riêng và sách, theo bài báo) | Chỉ có Dice 97,92 %. File chia dữ liệu có 18 mã số nằm ở cả test và train/val ⚠️ |
+| DAG V-Net (không license, TensorFlow 1) | Chỉ trích số | Không có trọng số | Xem 3.3 |
 
 Quyết định của nhóm (01/12/2026):
 
@@ -211,3 +248,23 @@ Lưu ý:
 - [ ] Chạy trên GPU: Colab/Kaggle (T4/P100) hoặc workstation. Laptop không có GPU NVIDIA nên không train được model DL.
 - [ ] nnU-Net 2D × 5 fold. Mặc định 1000 epoch rất lâu; cân nhắc trainer 250 epoch và ghi rõ trong báo cáo.
 - [ ] Một figure/bảng chung `compare_all` trong `viz/figures.py`, đọc kết quả của cả `src/hc18` và `compare/`.
+
+## 5. Trang chi tiết từng mô hình
+
+Mỗi thư mục có `README.md` (sơ đồ Mermaid, xem trực tiếp trên GitHub) và `index.html` (cùng nội dung, mở offline bằng trình duyệt). Chỉ sửa file Markdown, sau đó chạy `bash scripts/make_papers.sh` để sinh lại HTML.
+
+| # | Mô hình | Loại | Đầu vào của mạng (kênh × cao × rộng) | Kết quả HC18 |
+|---:|---|---|---|---|
+| 1 | [van den Heuvel 2018](01-van-den-heuvel-2018/README.md) | Cổ điển | 1×540×800 | 2,8 mm (test) |
+| 2 | [U-Net ResNet-34](02-unet-resnet34/README.md), nền của đề xuất | CNN | 3×352×512 | 2,35 mm (tách từ train, 256×256) |
+| 3 | [FetalSeg, DINOv2](03-fetalseg-dinov2/README.md) | Transformer | 3×350×518 | 1,76 mm (5 fold) |
+| 4 | [nnU-Net v2](04-nnunet-v2/README.md) | CNN tự cấu hình | 1×640×896 | 1,72 mm (test) |
+| 5 | [DAG V-Net](05-dag-vnet/README.md) | CNN, attention | 1×512×768 | 1,77 mm (test) |
+| 6 | [FETALFusion](06-fetalfusion/README.md) | CNN + Mamba | 1×256×256 | 2,61 mm (tách từ train) |
+| 7 | [Efficient-UNet-scSE](07-efficient-unet-scse/README.md) | CNN, attention | 1×128×128 | Chưa có (dữ liệu khác) |
+| 8 | [SonoBase](08-sonobase/README.md) | Foundation, từ SAM2 | 3×1024×1024 và hai bản nhỏ hơn | 1,81 mm (gợi ý từ nhãn) |
+| 9 | [UltraSam](09-ultrasam/README.md) | Foundation, từ SAM | 3×1024×1024 | Không có |
+| 10 | [SAMUS / AutoSAMUS](10-samus/README.md) | Foundation, từ SAM | 3×256×256 | Không có |
+| 11 | [FetalCLIP](11-fetalclip/README.md) | Foundation, ảnh và văn bản | 3×224×224 | Chỉ có Dice 97,92 % |
+
+Các số ở cột cuối dùng cách đánh giá khác nhau nên không xếp hạng trực tiếp được. FDB-Net và các bài nộp hạng 4, 5 chưa có trang riêng vì nhóm chưa có toàn văn hoặc mã nguồn để mô tả chính xác kiến trúc.

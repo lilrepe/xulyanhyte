@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Tài liệu tham khảo: đo chu vi đầu thai nhi (HC)</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#1f2933;background:#f7f8fa}
+main{max-width:1000px;margin:0 auto;padding:28px 24px 64px}
+nav{font-size:14px;margin-bottom:18px}
+h1{font-size:28px;line-height:1.25;margin:0 0 10px}
+h2{font-size:21px;margin:40px 0 10px;padding-bottom:6px;border-bottom:2px solid #d5dbe3}
+p,li{max-width:80ch}
+a{color:#1b62b5}
+code{font:13.5px Consolas,"Cascadia Mono",monospace;background:#eef1f5;padding:1px 5px;border-radius:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:10px 0;background:#fff;font-size:14.5px}
+th,td{border:1px solid #d5dbe3;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eef1f5}
+thead:has(th:empty):not(:has(th:not(:empty))){display:none}
+figure{margin:14px 0;padding:16px;background:#fff;border:1px solid #d5dbe3;border-radius:8px;overflow-x:auto;text-align:center}
+figure svg{max-width:100%;height:auto}
+@media print{body{background:#fff;font-size:12px}table,figure{break-inside:avoid}}
+</style></head>
+<body><main><nav><a href="../BAO_CAO_EDA_MO_HINH.html">← Báo cáo EDA và đề xuất mô hình</a></nav><article><h1>Tài liệu tham khảo: đo chu vi đầu thai nhi (HC)</h1>
+<p>Tổng hợp ngày 01/12/2026, cập nhật ngày 09/12/2026. Gồm các phần:</p>
+<ol>
+<li><a href="#1-agent-claude-t%C3%ACm">Agent Claude tìm</a></li>
+<li><a href="#2-codex-t%C3%ACm">Codex tìm</a> (<code>gpt-6.2-sol</code>, effort medium, chạy độc lập)</li>
+<li><a href="#3-audit">Audit</a>: đối chiếu, sửa lỗi, danh sách chốt. <strong>Khi trích dẫn, chỉ dùng số liệu theo phần 3.</strong></li>
+<li><a href="#4-%C4%91%E1%BB%91i-th%E1%BB%A7-cho-sweep-kh%C3%B4ng-gi%E1%BB%9Bi-h%E1%BA%A1n-%C4%91%C6%B0%E1%BB%A3c-d%C3%B9ng-dl">Đối thủ cho sweep</a>: model không giới hạn (được dùng DL) sẽ chạy thật để so với model của nhóm</li>
+<li><a href="#5-trang-chi-ti%E1%BA%BFt-t%E1%BB%ABng-m%C3%B4-h%C3%ACnh">Trang chi tiết từng mô hình</a>: EDA, kích thước dữ liệu từng bước, sơ đồ kiến trúc</li>
+</ol>
+<p><strong>HC18 là gì?</strong> Bộ dữ liệu công khai của <a href="https://hc18.grand-challenge.org/">HC18 Grand Challenge</a> (Radboud, 2018): 999 ảnh siêu âm 2D đầu thai nhi có nhãn (đường viền ellipse và HC tính bằng mm) và 335 ảnh test bị ẩn nhãn, phải nộp lên trang cuộc thi để biết điểm. Vì mọi bài dùng chung bộ này, kết quả trên 335 ảnh test chính thức so sánh trực tiếp được với nhau.</p>
+<p>Ký hiệu: <strong>ADF</strong> = sai số tuyệt đối HC (mm); <strong>DF</strong> = sai số có dấu (mm); <strong>DSC</strong> = Dice (%); <strong>HD</strong> = Hausdorff (mm).</p>
+<h2 id="1-agent-claude-tìm">1. Agent Claude tìm</h2>
+<p>Hai agent: một tìm phương pháp cổ điển, một tìm số liệu trên HC18. Phần này ghi lại kết quả <strong>thô</strong>.</p>
+<h3 id="11-phương-pháp-cổ-điển-không-deep-learning">1.1 Phương pháp cổ điển (không deep learning)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Bài</th>
+<th>DOI</th>
+<th>Pipeline</th>
+<th>Dữ liệu</th>
+<th>Số liệu agent báo</th>
+<th>Cài lại</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C1</td>
+<td>van den Heuvel 2018, PLoS ONE</td>
+<td><a href="https://doi.org/10.1371/journal.pone.0200412">10.1371/journal.pone.0200412</a></td>
+<td>Haar → Random Forest → Hough → DP tọa độ cực → fit ellipse</td>
+<td>HC18 999/335</td>
+<td>ADF 2,8±3,3; DF 0,6±4,3; HD 2,0±1,6; DSC 97,0±2,8</td>
+<td>Vừa</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>Li J. 2018, IEEE JBHI</td>
+<td><a href="https://doi.org/10.1109/JBHI.2017.2703890">10.1109/JBHI.2017.2703890</a></td>
+<td>RF định vị (prior tuổi thai, độ sâu quét) → phase symmetry → ElliFit</td>
+<td>Riêng, 145 ảnh test</td>
+<td>Sai số trung bình 1,7 mm</td>
+<td>Vừa (HC18 không có prior đó)</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>Foi 2014, Comput Med Imaging Graph</td>
+<td><a href="https://doi.org/10.1016/j.compmedimag.2014.09.006">10.1016/j.compmedimag.2014.09.006</a></td>
+<td>Mẫu vành ellipse Difference-of-Gaussians, tối ưu Nelder–Mead đa tỉ lệ (<a href="https://webpages.tuni.fi/foi/dogell/">code MATLAB</a>, phi thương mại)</td>
+<td>ISBI-2012, 90 ảnh</td>
+<td>DF −2,01±3,29; HD 2,16±1,44; DSC 97,80±1,04</td>
+<td>Dễ–vừa</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>Rueda 2014, IEEE TMI (bài challenge)</td>
+<td><a href="https://doi.org/10.1109/TMI.2013.2276943">10.1109/TMI.2013.2276943</a></td>
+<td>Đánh giá 5 phương pháp đầu thai nhi</td>
+<td>ISBI-2012</td>
+<td>(nguồn của C3, C5–C8)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>Ciurte 2014</td>
+<td><a href="https://doi.org/10.1371/journal.pone.0100972">10.1371/journal.pone.0100972</a></td>
+<td>Đồ thị patch + continuous min-cut (bán tự động)</td>
+<td>ISBI-2012</td>
+<td>DF 11,93±5,32; HD 4,6±1,64; DSC 94,45±1,57</td>
+<td>Vừa</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>Stebbing &amp; McManigle 2012, Challenge US (ISBI)</td>
+<td>không có DOI</td>
+<td>Feature asymmetry → boundary fragment model → RF</td>
+<td>ISBI-2012</td>
+<td>DF −3,46±4,06; HD 2,59±1,14; DSC 97,23±0,77</td>
+<td>Khó</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>Sun 2012, Challenge US (ISBI); nền tảng: <a href="https://doi.org/10.1016/S0031-3203(02)00085-7">Sun &amp; Pallottino 2003</a></td>
+<td>như cột trái</td>
+<td>Tọa độ cực → circular shortest path → fit ellipse bền vững</td>
+<td>ISBI-2012</td>
+<td>DF 3,83±5,66; HD 3,02±1,55; DSC 96,97±1,07</td>
+<td>Dễ</td>
+</tr>
+<tr>
+<td>C8</td>
+<td>Ponomarev 2012, Challenge US (ISBI)</td>
+<td>không có DOI</td>
+<td>Đa ngưỡng → lọc hình dạng → chấm điểm ellipse</td>
+<td>ISBI-2012</td>
+<td>DF 16,39±24,88; HD 6,87±9,82; DSC 92,53±10,22</td>
+<td>Dễ</td>
+</tr>
+<tr>
+<td>C9</td>
+<td>Carneiro 2008, IEEE TMI</td>
+<td><a href="https://doi.org/10.1109/TMI.2008.928917">10.1109/TMI.2008.928917</a></td>
+<td>Haar + probabilistic boosting tree</td>
+<td>Riêng</td>
+<td>HC 4,80±4,73 và 5,07±5,42 (2 tập)</td>
+<td>Khó</td>
+</tr>
+<tr>
+<td>C10</td>
+<td>Lu 2005, Ultrasound Med Biol</td>
+<td><a href="https://doi.org/10.1016/j.ultrasmedbio.2005.04.002">10.1016/j.ultrasmedbio.2005.04.002</a></td>
+<td>Iterative randomized Hough transform</td>
+<td>Riêng, 217 ảnh</td>
+<td>HC −0,52 %; phát hiện 214/217</td>
+<td>Dễ</td>
+</tr>
+<tr>
+<td>C11</td>
+<td>Jardim &amp; Figueiredo 2005, Ultrasound Med Biol</td>
+<td><a href="https://doi.org/10.1016/j.ultrasmedbio.2004.11.003">10.1016/j.ultrasmedbio.2004.11.003</a></td>
+<td>Active contour hợp lý cực đại, mô hình Rayleigh</td>
+<td>Tổng hợp + thật</td>
+<td>Định tính</td>
+<td>Vừa</td>
+</tr>
+<tr>
+<td>C12</td>
+<td>Zhang L. 2016, Phys Med Biol</td>
+<td><a href="https://doi.org/10.1088/0031-9155/61/3/1095">10.1088/0031-9155/61/3/1095</a></td>
+<td>Texton + SVM/RF → fit ellipse</td>
+<td>Riêng, nhỏ</td>
+<td>MSD 1,46; ASD 0,53</td>
+<td>Vừa</td>
+</tr>
+<tr>
+<td>C13</td>
+<td>Ni 2013, ISBI</td>
+<td><a href="https://doi.org/10.1109/ISBI.2013.6556589">10.1109/ISBI.2013.6556589</a></td>
+<td>Haar + AdaBoost → biên local phase → ellipse</td>
+<td>Riêng, 175 test</td>
+<td>DF 2,86 mm (1,6 %)</td>
+<td>Vừa</td>
+</tr>
+<tr>
+<td>C14</td>
+<td>Satwika 2014, ICACSIS</td>
+<td><a href="https://doi.org/10.1109/ICACSIS.2014.7065898">10.1109/ICACSIS.2014.7065898</a></td>
+<td>Randomized Hough + PSO</td>
+<td>Riêng, 72 ảnh</td>
+<td>ADF 14,6</td>
+<td>Dễ</td>
+</tr>
+<tr>
+<td>C15</td>
+<td>Rajinikanth 2019, Procedia CS</td>
+<td><a href="https://doi.org/10.1016/j.procs.2019.05.028">10.1016/j.procs.2019.05.028</a></td>
+<td>Otsu đa ngưỡng (Jaya) + Chan–Vese</td>
+<td>Tập con HC18</td>
+<td>Độ tương đồng &gt; 88,5 %</td>
+<td>Dễ</td>
+</tr>
+</tbody></table></div>
+<h3 id="12-số-liệu-công-bố-trên-hc18-chủ-yếu-deep-learning">1.2 Số liệu công bố trên HC18 (chủ yếu deep learning)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>DOI</th>
+<th>ADF</th>
+<th>DF</th>
+<th>DSC</th>
+<th>HD</th>
+<th>Giao thức agent ghi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hekal 2025, BSPC (SAP-UNet)</td>
+<td><a href="https://doi.org/10.1016/j.bspc.2024.107434">10.1016/j.bspc.2024.107434</a></td>
+<td>1,11±1,3</td>
+<td>−0,08±1,2</td>
+<td>98,02±0,8</td>
+<td>1,20±0,68</td>
+<td>Chưa rõ cách chia</td>
+</tr>
+<tr>
+<td>Dubey 2024, J Imaging Inform Med</td>
+<td><a href="https://doi.org/10.1007/s10278-023-00908-8">10.1007/s10278-023-00908-8</a></td>
+<td>1,67</td>
+<td>–</td>
+<td>98,86</td>
+<td>–</td>
+<td>Chưa rõ</td>
+</tr>
+<tr>
+<td>Yang C. 2022, Comput Biol Med (FDB-Net)</td>
+<td><a href="https://doi.org/10.1016/j.compbiomed.2022.105801">10.1016/j.compbiomed.2022.105801</a></td>
+<td>1,75±1,60</td>
+<td>0,08±2,37</td>
+<td>97,98±1,30</td>
+<td>1,20±0,68</td>
+<td>Chưa nêu trong abstract</td>
+</tr>
+<tr>
+<td>Zeng Y. 2021, J Digit Imaging (DAG V-Net)</td>
+<td><a href="https://doi.org/10.1007/s10278-020-00410-5">10.1007/s10278-020-00410-5</a></td>
+<td>1,77±1,70</td>
+<td>0,09±2,45</td>
+<td>97,93±1,25</td>
+<td>1,27±0,80</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>Li P. 2020, Med Biol Eng Comput</td>
+<td><a href="https://doi.org/10.1007/s11517-020-02242-5">10.1007/s11517-020-02242-5</a></td>
+<td>1,81</td>
+<td>–</td>
+<td>97,90</td>
+<td>1,22</td>
+<td>Số trích lại từ bài khác</td>
+</tr>
+<tr>
+<td>Alzubaidi 2022, Diagnostics</td>
+<td><a href="https://doi.org/10.3390/diagnostics12092229">10.3390/diagnostics12092229</a></td>
+<td>1,87</td>
+<td>–</td>
+<td>97,16</td>
+<td>1,67</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>Skeika 2020, IEEE Access</td>
+<td><a href="https://doi.org/10.1109/ACCESS.2020.3032376">10.1109/ACCESS.2020.3032376</a></td>
+<td>1,89</td>
+<td>–</td>
+<td>97,91</td>
+<td>–</td>
+<td>Số trích lại</td>
+</tr>
+<tr>
+<td>Fiorentino 2021, CMPB</td>
+<td><a href="https://doi.org/10.1016/j.cmpb.2020.105771">10.1016/j.cmpb.2020.105771</a></td>
+<td>1,90±1,76</td>
+<td>–</td>
+<td>97,75±1,32</td>
+<td>1,32</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>Moccia 2021, IJCARS</td>
+<td><a href="https://doi.org/10.1007/s11548-021-02430-0">10.1007/s11548-021-02430-0</a></td>
+<td>1,95±1,92</td>
+<td>−0,31±2,73</td>
+<td>97,90±1,11</td>
+<td>1,45±0,24</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>Zeng W. 2022, Med Phys</td>
+<td><a href="https://doi.org/10.1002/mp.15700">10.1002/mp.15700</a></td>
+<td>1,97±1,89</td>
+<td>–</td>
+<td>97,61±1,72</td>
+<td>–</td>
+<td>Test HC18</td>
+</tr>
+<tr>
+<td>Yang C. 2022, Front Med (RDHCformer)</td>
+<td><a href="https://doi.org/10.3389/fmed.2022.848904">10.3389/fmed.2022.848904</a></td>
+<td>1,97±1,89</td>
+<td>0,11±2,71</td>
+<td>–</td>
+<td>–</td>
+<td>Mơ hồ</td>
+</tr>
+<tr>
+<td>Sobhaninia 2019, EMBC</td>
+<td><a href="https://doi.org/10.1109/EMBC.2019.8856981">10.1109/EMBC.2019.8856981</a></td>
+<td>2,12±1,87</td>
+<td>1,13±2,69</td>
+<td>96,84±2,89</td>
+<td>1,72±1,39</td>
+<td>Mâu thuẫn trong bài</td>
+</tr>
+<tr>
+<td>Al-Bander 2020, MIUA</td>
+<td><a href="https://doi.org/10.1007/978-3-030-39343-4_12">10.1007/978-3-030-39343-4_12</a></td>
+<td>2,33±2,21</td>
+<td>1,49±2,85</td>
+<td>97,73±1,32</td>
+<td>1,39±0,82</td>
+<td>Số trích lại</td>
+</tr>
+<tr>
+<td>Rong 2019, Biomed Opt Express</td>
+<td><a href="https://doi.org/10.1364/BOE.10.003800">10.1364/BOE.10.003800</a></td>
+<td>2,45±2,55</td>
+<td>−1,05±3,38</td>
+<td>95,49±4,11</td>
+<td>2,44±1,96</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>van den Heuvel 2018 (không DL)</td>
+<td><a href="https://doi.org/10.1371/journal.pone.0200412">10.1371/journal.pone.0200412</a></td>
+<td>2,8±3,3</td>
+<td>0,6±4,3</td>
+<td>97,0±2,8</td>
+<td>2,0±1,6</td>
+<td>Chính thức</td>
+</tr>
+</tbody></table></div>
+<p>Agent đánh dấu <strong>không so sánh được</strong>: Zhang J. 2022 (<a href="https://doi.org/10.3390/jimaging8020023">J Imaging</a>, chia riêng 600/199/200, MAE 1,08±1,25), L-FUSION (<a href="https://arxiv.org/abs/2503.05245">arXiv 2503.05245</a>), ERSR (<a href="https://doi.org/10.1109/JBHI.2025.3602655">10.1109/JBHI.2025.3602655</a>), FetSAM (<a href="https://doi.org/10.1109/OJEMB.2024.3382487">10.1109/OJEMB.2024.3382487</a>), Attention-ResUNet (<a href="https://arxiv.org/abs/2604.18148">arXiv 2604.18148</a>), SonoBase (<a href="https://arxiv.org/abs/2609.19230">arXiv 2609.19230</a>), Gao 2026 (<a href="https://arxiv.org/abs/2610.40710">arXiv 2610.40710</a>).</p>
+<h2 id="2-codex-tìm">2. Codex tìm</h2>
+<p>Kết quả <strong>thô</strong> của Codex.</p>
+<h3 id="21-phương-pháp-cổ-điển">2.1 Phương pháp cổ điển</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Bài</th>
+<th>Nguồn Codex mở</th>
+<th>Phương pháp</th>
+<th>Giao thức</th>
+<th>Số liệu Codex báo</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>X1</td>
+<td>van den Heuvel 2018</td>
+<td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6107118/">PMC6107118</a></td>
+<td>Haar RF → Hough → DP → ellipse</td>
+<td>HC18 chính thức</td>
+<td>System C theo tam cá nguyệt: ADF 3,1 / 2,4 / 4,8</td>
+</tr>
+<tr>
+<td>X2</td>
+<td>Zumarsyah 2024, IEEE TENCON</td>
+<td><a href="https://doi.org/10.1109/TENCON61640.2024.10903012">10.1109/TENCON61640.2024.10903012</a></td>
+<td>Làm mờ → biên → randomized Hough → Ramanujan</td>
+<td>HC18, tinh chỉnh <strong>và</strong> đánh giá trên cùng 999 ảnh</td>
+<td>ADF 7,24±12,28; Dice 0,93; HD 3,88±4,17</td>
+</tr>
+<tr>
+<td>X3</td>
+<td>Yang X. 2020, BIO Integration</td>
+<td><a href="https://doi.org/10.15212/bioi-2020-0016">10.15212/bioi-2020-0016</a></td>
+<td>Structured random forest + auto-context</td>
+<td>Riêng, 236 test</td>
+<td>DSC 95,5±2,9</td>
+</tr>
+<tr>
+<td>X4</td>
+<td>Rajinikanth 2019</td>
+<td><a href="https://doi.org/10.1016/j.procs.2019.05.028">10.1016/j.procs.2019.05.028</a></td>
+<td>Jaya + Otsu + Chan–Vese</td>
+<td>Tập con HC18 75/25, số trung bình là trên ảnh train</td>
+<td>Dice 0,9317</td>
+</tr>
+<tr>
+<td>X5</td>
+<td>Li J. 2018</td>
+<td><a href="https://pubmed.ncbi.nlm.nih.gov/28504954/">PubMed 28504954</a></td>
+<td>RF + phase symmetry + ElliFit</td>
+<td>145 ảnh</td>
+<td>1,7 mm</td>
+</tr>
+<tr>
+<td>X6</td>
+<td>Foi 2014</td>
+<td><a href="https://webpages.tuni.fi/foi/dogell/ultrasound_dogell_cmig_preprint.pdf">preprint</a></td>
+<td>DoG trên đường ellipse</td>
+<td>ISBI-2012</td>
+<td>DSC 97,73±0,89; MSD 2,26±1,47</td>
+</tr>
+<tr>
+<td>X7</td>
+<td>Ciurte 2014</td>
+<td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4091944/">PMC4091944</a></td>
+<td>Patch + min-cut</td>
+<td>22 ảnh</td>
+<td>Chỉ bảng 6 ví dụ HC</td>
+</tr>
+<tr>
+<td>X8</td>
+<td>Namburete &amp; Noble 2013, ISBI</td>
+<td><a href="https://doi.org/10.1109/ISBI.2013.6556576">10.1109/ISBI.2013.6556576</a></td>
+<td>Superpixel SLIC + RF</td>
+<td>INTERGROWTH-21st</td>
+<td>Precision 99,01 %; recall 98,11 %</td>
+</tr>
+<tr>
+<td>X9</td>
+<td>Lu 2005</td>
+<td><a href="https://pubmed.ncbi.nlm.nih.gov/15972198/">PubMed 15972198</a></td>
+<td>IRHT</td>
+<td>217 ảnh</td>
+<td>HC −0,52 %; giới hạn đồng thuận 95 %: −5,50 đến 4,45 %</td>
+</tr>
+</tbody></table></div>
+<h3 id="22-số-liệu-trên-hc18">2.2 Số liệu trên HC18</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Bài</th>
+<th>ADF</th>
+<th>DF</th>
+<th>DSC</th>
+<th>HD</th>
+<th>Giao thức Codex ghi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fiorentino 2021</td>
+<td>1,90±1,77 (abstract: ±1,76)</td>
+<td>0,21±2,58</td>
+<td>97,76±1,32</td>
+<td>1,32±0,73</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>Moccia 2021</td>
+<td>1,95±1,92</td>
+<td>−0,31±2,73</td>
+<td>97,90±1,11</td>
+<td>1,45±0,24</td>
+<td>Chính thức</td>
+</tr>
+<tr>
+<td>Zeng W. 2022</td>
+<td>1,97±1,89</td>
+<td>–</td>
+<td>97,61±1,72</td>
+<td>–</td>
+<td>Test 335</td>
+</tr>
+<tr>
+<td>Zeng Y. 2021 (<a href="https://github.com/xiaojinmao-code/DAG-V-Net">code</a>)</td>
+<td>1,77±1,69</td>
+<td>0,09±2,45</td>
+<td>97,93</td>
+<td>1,29±0,79</td>
+<td>Bài ghi n = 355, chưa rõ</td>
+</tr>
+<tr>
+<td>Chen 2025, ICANN, Swin-DAG-VNet (<a href="https://doi.org/10.1007/978-3-032-04546-1_9">10.1007/978-3-032-04546-1_9</a>)</td>
+<td>1,78±1,71</td>
+<td>0,11±2,47</td>
+<td>97,92±1,25</td>
+<td>1,27±0,80</td>
+<td>Chia 75/25, chưa rõ</td>
+</tr>
+<tr>
+<td>Hekal 2025</td>
+<td>1,11±1,3</td>
+<td>−0,08±1,2</td>
+<td>98,02±0,8</td>
+<td>1,20±0,68</td>
+<td>Chưa rõ</td>
+</tr>
+<tr>
+<td>Sobhaninia 2019</td>
+<td>2,12±1,87</td>
+<td>1,13±2,69</td>
+<td>96,84±2,89</td>
+<td>1,72±1,39</td>
+<td>Mâu thuẫn</td>
+</tr>
+<tr>
+<td>Zhang J. 2022</td>
+<td>1,08±1,25</td>
+<td>–</td>
+<td>98,80±0,9</td>
+<td>–</td>
+<td>Chia riêng 600/199/200</td>
+</tr>
+</tbody></table></div>
+<h2 id="3-audit">3. Audit</h2>
+<h3 id="31-cách-kiểm-tra">3.1 Cách kiểm tra</h3>
+<ul>
+<li><strong>DOI:</strong> các DOI ở bảng 1.1, 1.2 (trừ các bài trong đoạn "không so sánh được") và bốn DOI tra thêm cho Codex được đối chiếu tên bài, tác giả, nơi đăng qua Crossref. Tất cả khớp.</li>
+<li><strong>Số liệu:</strong> mình mở lại bảng toàn văn của bài HC18 (PMC6107118), bảng HC của Ciurte (PMC4091944), preprint của Foi, và abstract qua Europe PMC / OpenAlex.</li>
+<li>Bảng xếp hạng grand-challenge: đọc ngày 09/12/2026, xem mục 3.5.</li>
+</ul>
+<p>Mức tin cậy: ✅ mình đã đối chiếu với nguồn gốc · 🔶 hai bên tìm độc lập và khớp nhau · ⚪ chỉ một bên, mình chưa kiểm tra · ⚠️ có dấu hiệu đáng ngờ hoặc không so sánh được.</p>
+<h3 id="32-chỗ-hai-bên-lệch-nhau-và-kết-luận">3.2 Chỗ hai bên lệch nhau và kết luận</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Vấn đề</th>
+<th>Kết luận</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Foi: DSC 97,80 (Claude) và 97,73 (Codex)</td>
+<td><strong>Cả hai đúng.</strong> Preprint ghi 97,80±1,04, HD 2,16 là bản nộp challenge; 97,73±0,89, MSD 2,26 là bản tăng tốc. So với challenge thì dùng 97,80.</td>
+</tr>
+<tr>
+<td>Ciurte: DF 11,93 (Claude) và "22 ảnh" (Codex)</td>
+<td>Số 11,93 / 4,6 / 94,45 là <strong>kết quả challenge ISBI-2012</strong> (đã khớp bảng so sánh trong bài HC18), <strong>không phải</strong> từ bài PLoS ONE của Ciurte. Bài PLoS ONE dùng 22 ảnh thai. Khi trích số challenge, trích Rueda 2014.</td>
+</tr>
+<tr>
+<td>DAG V-Net: HD 1,27±0,80 và 1,29±0,79</td>
+<td>Abstract: ADF 1,77±1,69, DF 0,09±2,45, DSC 97,93, <strong>HD 1,29±0,79</strong>. Dùng số abstract. 1,27±0,80 có thể từ bảng trong bài, chưa kiểm tra.</td>
+</tr>
+<tr>
+<td>Claude: "không có bài không-DL 2019–2026 báo cáo đầy đủ trên HC18"</td>
+<td><strong>Sai một phần.</strong> Codex tìm được Zumarsyah 2024 (X2), abstract khớp: ADF 7,24, Dice 0,93, HD 3,88. Nhưng tinh chỉnh và đánh giá trên cùng ảnh train, không phải tập test.</td>
+</tr>
+<tr>
+<td>FDB-Net và Hekal cùng HD <strong>1,20±0,68</strong></td>
+<td>⚠️ Trùng cả trung bình lẫn độ lệch chuẩn. Số của FDB-Net khớp abstract; số HD của Hekal chưa kiểm tra được (không có abstract). Không trích HD của Hekal trước khi đọc bài.</td>
+</tr>
+<tr>
+<td>Hekal ADF 1,11</td>
+<td>⚠️ Thấp hơn hẳn các bài khác, cách chia dữ liệu chưa rõ. <strong>Không coi là SOTA.</strong></td>
+</tr>
+<tr>
+<td>Bài HC18, tam cá nguyệt 3</td>
+<td>Hai bảng trong chính bài báo ghi khác nhau: HD 3,3 / DSC 97,2 (bảng so hệ thống) và 3,1 / 97,3 (bảng train–test). ADF 4,8 giống nhau.</td>
+</tr>
+<tr>
+<td>Số ảnh test "355" trong vài bài</td>
+<td>Đúng là <strong>335</strong>.</td>
+</tr>
+</tbody></table></div>
+<h3 id="33-mốc-so-sánh-chốt">3.3 Mốc so sánh chốt</h3>
+<p><strong>Phương pháp không DL trên HC18:</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Phương pháp</th>
+<th>Đánh giá trên</th>
+<th>ADF</th>
+<th>DF</th>
+<th>DSC</th>
+<th>HD</th>
+<th>Tin cậy</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>van den Heuvel 2018, System C</td>
+<td>test 335</td>
+<td><strong>2,8±3,3</strong></td>
+<td>0,6±4,3</td>
+<td>97,0±2,8</td>
+<td>2,0±1,6</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>– tam cá nguyệt 1</td>
+<td>test</td>
+<td>3,1±5,2</td>
+<td>−0,3±6,1</td>
+<td>94,4±5,5</td>
+<td>1,7±2,3</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>– tam cá nguyệt 2</td>
+<td>test</td>
+<td>2,4±2,4</td>
+<td>0,8±3,3</td>
+<td>97,6±1,4</td>
+<td>1,8±1,3</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>– tam cá nguyệt 3</td>
+<td>test</td>
+<td>4,8±3,4</td>
+<td>0,6±5,9</td>
+<td>97,2±1,2</td>
+<td>3,3±1,6</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Bác sĩ/người đo thứ hai (T1 / T2 / T3)</td>
+<td>test</td>
+<td>1,8 / 3,7 / 5,4</td>
+<td>–</td>
+<td>–</td>
+<td>–</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Zumarsyah 2024</td>
+<td>train 999 (tinh chỉnh trên cùng ảnh)</td>
+<td>7,24</td>
+<td>–</td>
+<td>93</td>
+<td>3,88</td>
+<td>✅ abstract</td>
+</tr>
+</tbody></table></div>
+<p><strong>Deep learning, số đã công bố</strong> (các model có code sẽ được chạy lại thật trong <code>compare/</code>, xem phần 4):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Phương pháp</th>
+<th>ADF</th>
+<th>Tin cậy</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FDB-Net 2022</td>
+<td>1,75±1,60</td>
+<td>✅ bảng xếp hạng</td>
+<td>Test chính thức, hạng 15</td>
+</tr>
+<tr>
+<td>DAG V-Net 2021</td>
+<td>1,77±1,69</td>
+<td>✅ bảng xếp hạng</td>
+<td>Test chính thức, hạng 21–27 (nhiều lần nộp)</td>
+</tr>
+<tr>
+<td>Alzubaidi 2022</td>
+<td>1,87</td>
+<td>✅ abstract</td>
+<td>Agent Claude ghi: nộp challenge</td>
+</tr>
+<tr>
+<td>Fiorentino 2021</td>
+<td>1,90±1,76</td>
+<td>✅ abstract</td>
+<td>Chính thức 🔶</td>
+</tr>
+<tr>
+<td>Moccia 2021</td>
+<td>1,95±1,92</td>
+<td>✅ abstract</td>
+<td>Chính thức 🔶</td>
+</tr>
+<tr>
+<td>Zeng W. 2022</td>
+<td>1,97±1,89</td>
+<td>✅ abstract</td>
+<td>Test HC18</td>
+</tr>
+<tr>
+<td>Dubey 2024</td>
+<td>1,67</td>
+<td>✅ abstract</td>
+<td>⚠️ Chưa rõ cách chia; không có trên bảng xếp hạng</td>
+</tr>
+<tr>
+<td>Hekal 2025</td>
+<td>1,11±1,3</td>
+<td>🔶</td>
+<td>⚠️ Xem 3.2; không có trên bảng xếp hạng</td>
+</tr>
+</tbody></table></div>
+<p>Câu viết an toàn cho báo cáo: <em>"Các phương pháp deep learning đánh giá trên tập test chính thức báo cáo ADF khoảng 1,75–1,97 mm; baseline cổ điển của HC18 là 2,8 mm. Trên bảng xếp hạng (09/12/2026), ngoài ba bài nộp 0,74–0,81 mm của cùng một tài khoản, kết quả tốt nhất là 1,69 mm."</em></p>
+<p><strong>ISBI-2012 (dữ liệu khác, chỉ để mô tả liên quan):</strong> số của Foi, Ciurte, Stebbing, Sun, Ponomarev ở bảng 1.1 đã khớp bảng so sánh trong bài HC18 ✅. Không so trực tiếp với kết quả trên HC18.</p>
+<p><strong>Bài khác đã khớp abstract:</strong> Li J. 2018 (1,7 mm, 145 ảnh riêng), Lu 2005 (HC −0,52 %), Zhang L. 2016 (MSD 1,46).</p>
+<p><strong>Chưa kiểm tra số liệu</strong> (⚪ hoặc 🔶): Carneiro, Jardim, Ni, Yang X., Namburete, Chen, Li P., Skeika, Al-Bander, Rong, RDHCformer, Sobhaninia, Zhang J., Rajinikanth (Dice), và nhóm arXiv.</p>
+<h3 id="34-baseline-cổ-điển-nên-cài-vào-src-để-sweep">3.4 Baseline cổ điển nên cài vào <code>src/</code> để sweep</h3>
+<p>Đây là các đối thủ <strong>cùng điều kiện</strong> (không DL). Đối thủ không giới hạn nằm ở phần 4.</p>
+<p><strong>Chưa baseline nào dưới đây được cài đầy đủ.</strong> Chúng chạy cùng 5 fold (<code>configs/splits/folds_v1.csv</code>) với model của nhóm.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Ưu tiên</th>
+<th>Baseline</th>
+<th>Đại diện cho</th>
+<th>Đã có trong repo</th>
+<th>Còn thiếu</th>
+<th>Config đề xuất</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>van den Heuvel 2018</td>
+<td>Bản đồ pixel học được + DP</td>
+<td>Random Forest, Hough, DP, fit ellipse</td>
+<td>Đặc trưng Haar tính theo mm, DP hai lượt, chọn giữa 3 pipeline theo kích thước đầu</td>
+<td><code>experiment=bl_vdh2018</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sun (circular shortest path)</td>
+<td>Đường đi ngắn nhất, không huấn luyện</td>
+<td>DP tọa độ cực</td>
+<td>CSP đúng nghĩa, offset mép ngoài</td>
+<td><code>experiment=bl_csp</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Lu 2005 (IRHT)</td>
+<td>Hough</td>
+<td>–</td>
+<td>IRHT</td>
+<td><code>experiment=bl_irht</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Foi 2014 (DoGEll)</td>
+<td>Tối ưu mẫu hình</td>
+<td>–</td>
+<td>Viết lại bằng Python (code gốc MATLAB, phi thương mại: không chép code)</td>
+<td><code>experiment=bl_dogell</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Otsu + Chan–Vese (kiểu Rajinikanth)</td>
+<td>Sàn thuần xử lý ảnh</td>
+<td>–</td>
+<td>Pipeline ngưỡng + level set</td>
+<td><code>experiment=bl_chanvese</code></td>
+</tr>
+</tbody></table></div>
+<p>Quy tắc so sánh:</p>
+<ul>
+<li>Cùng fold, cùng metric; mỗi baseline được tinh chỉnh với ngân sách tương đương, chỉ trên phần train của fold.</li>
+<li>Ghi rõ là <strong>bản cài lại</strong>; kết quả CV nội bộ không thay cho số đã công bố trên test.</li>
+<li>Baseline không cần huấn luyện cần một nhánh riêng trong <code>pipeline/runner.py</code> (hiện runner luôn huấn luyện bộ phân loại pixel).</li>
+<li>Khi cài xong, gom vào <code>configs/grids/compare_baselines.yaml</code> và chạy bằng <code>bash scripts/run_grid.sh</code>.</li>
+</ul>
+<h3 id="35-bảng-xếp-hạng-chính-thức">3.5 Bảng xếp hạng chính thức</h3>
+<p>Nguồn: <a href="https://hc18.grand-challenge.org/evaluation/challenge/leaderboard/">HC18 leaderboard</a>, đọc ngày 09/12/2026, 2.277 bài nộp. Số là trung bình ± độ lệch chuẩn trên 335 ảnh test.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="right">Hạng</th>
+<th>Tài khoản, ngày nộp</th>
+<th>ADF (mm)</th>
+<th>DF (mm)</th>
+<th>Dice (%)</th>
+<th>HD (mm)</th>
+<th>Phương pháp (theo ghi chú của người nộp)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1, 1, 3 ⚠️</td>
+<td>karanchand2525, 06/2023</td>
+<td>0,74±0,73 (×2); 0,81±1,26</td>
+<td>0,14; 0,21</td>
+<td>99,43; 99,41</td>
+<td>0,39; 0,41</td>
+<td>nnU-Net, 1 fold và 5 fold</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td>shubham25, 06/2026</td>
+<td><strong>1,69±1,60</strong></td>
+<td>0,28±2,31</td>
+<td>98,14±0,99</td>
+<td>1,14±0,62</td>
+<td>Ensemble 25 mô hình, EfficientNet-B4/B5</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td>sora., 10/2026</td>
+<td>1,71±1,63</td>
+<td>0,21±2,35</td>
+<td>98,20±0,97</td>
+<td>1,12±0,64</td>
+<td>Ensemble 10 U-Net/EfficientNet-B4, TTA</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td>THU_XBSJ, 08/2019</td>
+<td>1,72±1,55</td>
+<td>−0,05±2,31</td>
+<td>98,10±0,93</td>
+<td>1,17±0,64</td>
+<td>Attention U-Net</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td>pranta, 11/2026</td>
+<td>1,72±1,68</td>
+<td>0,07±2,41</td>
+<td>98,12±1,08</td>
+<td>1,14±0,68</td>
+<td>nnU-Net</td>
+</tr>
+<tr>
+<td align="right">15</td>
+<td>YCR, 11/2021</td>
+<td>1,75±1,60</td>
+<td>0,08±2,37</td>
+<td>97,98±1,30</td>
+<td>1,20±0,68</td>
+<td>FDB-Net</td>
+</tr>
+<tr>
+<td align="right">17</td>
+<td>DGUT_luli, 02/2025</td>
+<td>1,76±1,74</td>
+<td>0,13±2,47</td>
+<td>98,06±1,06</td>
+<td>1,18±0,71</td>
+<td>YOLOv11 + MedSAM</td>
+</tr>
+<tr>
+<td align="right">21</td>
+<td>dearxiaojinmao, 02/2020</td>
+<td>1,77±1,70</td>
+<td>0,09±2,45</td>
+<td>97,93±1,25</td>
+<td>1,27±0,80</td>
+<td>DAG V-Net</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>Ba bài đầu bảng là ngoại lệ chưa giải thích được.</strong> Cùng phương pháp nnU-Net, tài khoản khác đạt 1,72–1,78. Chưa tìm thấy bài báo đi kèm. Không dùng làm mốc chính, nhưng phải nhắc tới khi nói về thứ hạng.</li>
+<li><strong>Từ hạng 4 đến hạng 60 chỉ cách nhau 0,11 mm</strong> (1,69–1,80).</li>
+<li>Khoảng 457 bài nộp dưới 2,0 mm và 1.255 bài dưới 2,8 mm; trung vị 2,55 mm.</li>
+<li>ELLIPSE-YOLO tự nhận 1,56 mm, hạng 4: không có trên bảng tại ngày đọc.</li>
+<li>Sai lệch có dấu của nhóm đầu gần 0, nên sai số còn lại chủ yếu là ngẫu nhiên (độ lệch chuẩn khoảng 2,3–2,5 mm).</li>
+</ul>
+<h2 id="4-đối-thủ-cho-sweep-không-giới-hạn-được-dùng-dl">4. Đối thủ cho sweep (không giới hạn, được dùng DL)</h2>
+<blockquote>
+<p><strong>Cập nhật 09/12/2026:</strong> giảng viên đã cho phép dùng DL cho cả model của nhóm. Danh sách rút gọn ở mục 4.0 thay cho thứ tự ưu tiên ở 4.1. Chưa model nào được tải về hay chạy.</p>
+</blockquote>
+<h3 id="40-danh-sách-rút-gọn-và-kiểm-tra-rò-rỉ">4.0 Danh sách rút gọn và kiểm tra rò rỉ</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Vai trò</th>
+<th>Đã học trên HC18?</th>
+<th>Sai số HC và cách đánh giá</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>U-Net ResNet-34 ImageNet (<a href="https://github.com/qubvel-org/segmentation_models.pytorch">smp</a>, MIT)</td>
+<td>Nền của model đề xuất</td>
+<td>Không</td>
+<td>2,35 mm, 200 ảnh tách từ train, 256×256 (<a href="https://arxiv.org/abs/2610.17951">FETALFusion</a>, bản thảo). Mã nguồn chia ngẫu nhiên theo từng ảnh, không theo mã số ⚠️</td>
+</tr>
+<tr>
+<td>DINOv2-small tinh chỉnh (<a href="https://github.com/mohammed-mrabet/fetalseg">fetalseg</a>, MIT, không kèm trọng số)</td>
+<td>Đối thủ dùng foundation model</td>
+<td>Không</td>
+<td>1,76±1,64 mm, 5 fold, 999 ảnh; T1/T2/T3 1,33/1,58/3,08. Tính lại từ file dự đoán của tác giả ✅. Dự án cá nhân; chọn epoch trên chính fold chấm ⚠️</td>
+</tr>
+<tr>
+<td>nnU-Net v2 ResEnc-M 2D</td>
+<td>Đối thủ chính</td>
+<td>Không</td>
+<td>1,72 mm trên test chính thức (hạng 10, mục 3.5). Theo bài SonoBase: 2,83 mm, 201 ảnh tách từ train; 2,31 nếu bỏ một ca sai 108 mm (<a href="https://arxiv.org/abs/2609.19230">SonoBase</a>, bản thảo, công thức chu vi khác)</td>
+</tr>
+<tr>
+<td>SonoBase (trọng số CC BY-NC 4.0)</td>
+<td>Chỉ trích số</td>
+<td><strong>Có</strong></td>
+<td>1,81 mm (box) / 2,49 mm (điểm), prompt lấy từ nhãn</td>
+</tr>
+<tr>
+<td>UltraSam (CC BY-NC-SA 4.0)</td>
+<td>Loại</td>
+<td><strong>Có, 999 ảnh</strong> (<a href="https://arxiv.org/abs/2411.16222">bài báo</a>, bảng 1)</td>
+<td>Không có</td>
+</tr>
+<tr>
+<td>SAMUS; bản tự động là AutoSAMUS</td>
+<td>Dự phòng</td>
+<td>Không (US30K gồm TN3K, DDTI, TG3K, BUSI, UDIAT, CAMUS, HMC-QU)</td>
+<td>Không có</td>
+</tr>
+<tr>
+<td>FetalCLIP (CC BY-NC 4.0)</td>
+<td>Dự phòng</td>
+<td>Không (học trước trên dữ liệu bệnh viện riêng và sách, theo bài báo)</td>
+<td>Chỉ có Dice 97,92 %. File chia dữ liệu có 18 mã số nằm ở cả test và train/val ⚠️</td>
+</tr>
+<tr>
+<td>DAG V-Net (không license, TensorFlow 1)</td>
+<td>Chỉ trích số</td>
+<td>Không có trọng số</td>
+<td>Xem 3.3</td>
+</tr>
+</tbody></table></div>
+<p>Quyết định của nhóm (01/12/2026):</p>
+<ul>
+<li><strong>Model của nhóm:</strong> không deep learning, nằm trong <code>src/hc18</code>.</li>
+<li><strong>Đối thủ:</strong> không giới hạn, chọn các model mạnh nhất có code chạy được.</li>
+<li><strong>Giáo viên đồng ý:</strong> <em>"Nên có so sánh model của em (không dùng DL) với các model SOTA (không có limit)"</em>.</li>
+<li><strong>Chỗ đặt code:</strong> đối thủ chạy trong thư mục riêng <strong><code>compare/</code></strong>, có môi trường riêng (torch, GPU). <code>src/hc18</code> vẫn không có DL; test <code>test_no_deep_learning_imports_in_src</code> chỉ quét <code>src/</code>.</li>
+</ul>
+<h3 id="41-danh-sách-đối-thủ">4.1 Danh sách đối thủ</h3>
+<p>Chỉ chọn model <strong>có code công khai</strong>. Các repo đã được kiểm tra tồn tại qua GitHub API ngày 01/12/2026. Paper không có code (Hekal, FDB-Net, Fiorentino...) chỉ so bằng số đã công bố (mục 3.3).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Model</th>
+<th>Code</th>
+<th>Vì sao chọn</th>
+<th>Số công bố trên HC18</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A, bắt buộc</td>
+<td><strong>nnU-Net v2</strong>, cấu hình 2D (thử thêm preset ResEnc)</td>
+<td><a href="https://github.com/MIC-DKFZ/nnUNet">MIC-DKFZ/nnUNet</a>, Apache-2.0</td>
+<td>Chuẩn mạnh nhất cho phân vùng y tế, tự cấu hình. Nhiều bài "SOTA" khó thắng nó khi chạy đúng cách</td>
+<td>Chưa có bài HC18 đã kiểm tra</td>
+</tr>
+<tr>
+<td>A</td>
+<td><strong>U-Net + fit ellipse</strong> (encoder ResNet34 pretrained ImageNet)</td>
+<td><a href="https://github.com/qubvel-org/segmentation_models.pytorch">segmentation_models.pytorch</a>, MIT</td>
+<td>Baseline DL cơ bản, nhẹ, dễ giải thích</td>
+<td>Nhiều biến thể khoảng 1,9–2,3 mm</td>
+</tr>
+<tr>
+<td>A</td>
+<td><strong>DAG V-Net</strong></td>
+<td><a href="https://github.com/xiaojinmao-code/DAG-V-Net">xiaojinmao-code/DAG-V-Net</a> (có <code>main.py</code>, <code>model/</code>; <strong>chưa có license</strong>)</td>
+<td>Bài chuyên cho HC18, có code; chạy lại để đối chiếu với số công bố</td>
+<td>ADF 1,77±1,69 ✅</td>
+</tr>
+<tr>
+<td>B, foundation</td>
+<td><strong>SAMUS</strong> (SAM cho siêu âm)</td>
+<td><a href="https://github.com/xianlin7/SAMUS">xianlin7/SAMUS</a>, MIT</td>
+<td>SAM tinh chỉnh riêng cho siêu âm</td>
+<td>Chưa có</td>
+</tr>
+<tr>
+<td>B</td>
+<td><strong>MedSAM</strong> (tinh chỉnh)</td>
+<td><a href="https://github.com/bowang-lab/MedSAM">bowang-lab/MedSAM</a>, Apache-2.0</td>
+<td>Foundation model y tế phổ biến nhất</td>
+<td>Chưa có</td>
+</tr>
+<tr>
+<td>B</td>
+<td><strong>FetalCLIP</strong>: encoder + đầu phân vùng (probing)</td>
+<td><a href="https://github.com/BioMedIA-MBZUAI/FetalCLIP">BioMedIA-MBZUAI/FetalCLIP</a> (có <code>zero_shot_hc18/</code>; license chưa rõ)</td>
+<td>Foundation model chuyên siêu âm thai</td>
+<td>Bài chỉ báo DSC ở chế độ probing, chưa có HC</td>
+</tr>
+<tr>
+<td>C, tùy chọn</td>
+<td>USFM</td>
+<td><a href="https://github.com/openmedlab/USFM">openmedlab/USFM</a> (license chưa rõ)</td>
+<td>Foundation model siêu âm tổng quát</td>
+<td>Chưa có</td>
+</tr>
+</tbody></table></div>
+<p>Lưu ý:</p>
+<ul>
+<li><strong>SAM/MedSAM/SAMUS cần prompt</strong> (box hoặc điểm). Để so công bằng với hệ thống tự động, prompt phải <strong>tự sinh</strong>, ví dụ box toàn ảnh hoặc box từ một detector. Không dùng box lấy từ nhãn.</li>
+<li><strong>License:</strong> DAG V-Net, FetalCLIP, USFM chưa ghi license rõ. Chỉ chạy để so sánh, không chép code vào repo; ghi nguồn trong báo cáo.</li>
+<li><strong>Ellipse và HC:</strong> mọi model DL xuất mask → fit ellipse <strong>bằng cùng hàm</strong> <code>hc18.geometry.ellipse_fit.fit_direct</code> → HC bằng Ramanujan. Như vậy phần khác nhau chỉ là bước phân vùng.</li>
+</ul>
+<h3 id="42-giao-thức-so-sánh">4.2 Giao thức so sánh</h3>
+<ol>
+<li><strong>5 fold nội bộ</strong> (<code>configs/splits/folds_v1.csv</code>), chung cho mọi model.<ul>
+<li>Model DL train trên 4 fold, dự đoán fold còn lại.</li>
+<li>Tinh chỉnh chỉ trên phần train của từng fold.</li>
+<li>Đây là bảng so sánh chính, có phân tích theo tam cá nguyệt.</li>
+</ul>
+</li>
+<li><strong>Tập test chính thức</strong> (335 ảnh, nộp grand-challenge): chỉ nộp <strong>model chốt</strong> của nhóm và <strong>1–2 đối thủ mạnh nhất</strong> (ví dụ nnU-Net). Mục đích là đặt cạnh số đã công bố ở mục 3.3.</li>
+<li><strong>Cùng một bộ metric:</strong> đánh giá bằng <code>hc18.eval</code> (ADF, DF, median, P95, Dice, HD, tỉ lệ thất bại, thời gian chạy). Đối thủ ghi dự đoán theo cùng định dạng JSON ellipse như <code>src/hc18</code>.</li>
+<li><strong>Báo cáo kèm:</strong> số tham số, phần cứng (CPU hay GPU) và thời gian chạy mỗi ảnh. Đây là chỗ model cổ điển có lợi thế: chạy trên CPU và giải thích được.</li>
+</ol>
+<h3 id="43-việc-cần-làm-chưa-làm">4.3 Việc cần làm (chưa làm)</h3>
+<ul>
+<li><input disabled="" type="checkbox"> <code>compare/</code> gồm <code>requirements.txt</code> riêng (torch, nnunetv2, segmentation-models-pytorch), script chuyển HC18 sang định dạng nnU-Net theo đúng <code>folds_v1.csv</code>, adapter xuất JSON ellipse.</li>
+<li><input disabled="" type="checkbox"> Chạy trên GPU: Colab/Kaggle (T4/P100) hoặc workstation. Laptop không có GPU NVIDIA nên không train được model DL.</li>
+<li><input disabled="" type="checkbox"> nnU-Net 2D × 5 fold. Mặc định 1000 epoch rất lâu; cân nhắc trainer 250 epoch và ghi rõ trong báo cáo.</li>
+<li><input disabled="" type="checkbox"> Một figure/bảng chung <code>compare_all</code> trong <code>viz/figures.py</code>, đọc kết quả của cả <code>src/hc18</code> và <code>compare/</code>.</li>
+</ul>
+<h2 id="5-trang-chi-tiết-từng-mô-hình">5. Trang chi tiết từng mô hình</h2>
+<p>Mỗi thư mục có <code>README.md</code> (sơ đồ Mermaid, xem trực tiếp trên GitHub) và <code>index.html</code> (cùng nội dung, mở offline bằng trình duyệt). Chỉ sửa file Markdown, sau đó chạy <code>bash scripts/make_papers.sh</code> để sinh lại HTML.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="right">#</th>
+<th>Mô hình</th>
+<th>Loại</th>
+<th>Đầu vào của mạng (kênh × cao × rộng)</th>
+<th>Kết quả HC18</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td><a href="01-van-den-heuvel-2018/index.html">van den Heuvel 2018</a></td>
+<td>Cổ điển</td>
+<td>1×540×800</td>
+<td>2,8 mm (test)</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td><a href="02-unet-resnet34/index.html">U-Net ResNet-34</a>, nền của đề xuất</td>
+<td>CNN</td>
+<td>3×352×512</td>
+<td>2,35 mm (tách từ train, 256×256)</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td><a href="03-fetalseg-dinov2/index.html">FetalSeg, DINOv2</a></td>
+<td>Transformer</td>
+<td>3×350×518</td>
+<td>1,76 mm (5 fold)</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td><a href="04-nnunet-v2/index.html">nnU-Net v2</a></td>
+<td>CNN tự cấu hình</td>
+<td>1×640×896</td>
+<td>1,72 mm (test)</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td><a href="05-dag-vnet/index.html">DAG V-Net</a></td>
+<td>CNN, attention</td>
+<td>1×512×768</td>
+<td>1,77 mm (test)</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td><a href="06-fetalfusion/index.html">FETALFusion</a></td>
+<td>CNN + Mamba</td>
+<td>1×256×256</td>
+<td>2,61 mm (tách từ train)</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td><a href="07-efficient-unet-scse/index.html">Efficient-UNet-scSE</a></td>
+<td>CNN, attention</td>
+<td>1×128×128</td>
+<td>Chưa có (dữ liệu khác)</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td><a href="08-sonobase/index.html">SonoBase</a></td>
+<td>Foundation, từ SAM2</td>
+<td>3×1024×1024 và hai bản nhỏ hơn</td>
+<td>1,81 mm (gợi ý từ nhãn)</td>
+</tr>
+<tr>
+<td align="right">9</td>
+<td><a href="09-ultrasam/index.html">UltraSam</a></td>
+<td>Foundation, từ SAM</td>
+<td>3×1024×1024</td>
+<td>Không có</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td><a href="10-samus/index.html">SAMUS / AutoSAMUS</a></td>
+<td>Foundation, từ SAM</td>
+<td>3×256×256</td>
+<td>Không có</td>
+</tr>
+<tr>
+<td align="right">11</td>
+<td><a href="11-fetalclip/index.html">FetalCLIP</a></td>
+<td>Foundation, ảnh và văn bản</td>
+<td>3×224×224</td>
+<td>Chỉ có Dice 97,92 %</td>
+</tr>
+</tbody></table></div>
+<p>Các số ở cột cuối dùng cách đánh giá khác nhau nên không xếp hạng trực tiếp được. FDB-Net và các bài nộp hạng 4, 5 chưa có trang riêng vì nhóm chưa có toàn văn hoặc mã nguồn để mô tả chính xác kiến trúc.</p>
+</article></main>
+</body></html>

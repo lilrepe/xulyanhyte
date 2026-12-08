@@ -5,7 +5,7 @@
 
 ```text
 data/raw/
-├── training_set/                       999 ảnh *_HC.png + 999 nhãn *_HC_Annotation.png (800×540)
+├── training_set/                       999 ảnh *_HC.png + 999 nhãn *_HC_Annotation.png
 ├── test_set/                           335 ảnh, không có nhãn
 ├── training_set_pixel_size_and_HC.csv  filename, pixel size (mm), head circumference (mm)
 └── test_set_pixel_size.csv             filename, pixel size (mm)
@@ -14,11 +14,16 @@ data/raw/
 ## Những gì đã kiểm tra
 
 - Nhãn là **đường viền ellipse** (ảnh nhị phân). Fit ellipse trực tiếp qua các pixel viền rồi tính chu vi Ramanujan
-  × pixel size cho kết quả khớp cột HC trong CSV: lệch trung bình 0,006 mm, lớn nhất 0,02 mm (120 ảnh ngẫu nhiên).
+  × pixel size cho kết quả khớp cột HC trong CSV: lệch trung bình 0,006 mm, lớn nhất 0,05 mm (cả 999 ảnh).
   Test `tests/test_data.py` kiểm tra lại điều này.
-- 999 ảnh thuộc **806 ca** (tiền tố số của tên file, ví dụ `010_HC.png` và `010_2HC.png`). Các ảnh cùng ca luôn nằm
-  cùng một fold.
-- Pixel size từ khoảng 0,05 đến 0,33 mm: độ phóng to rất khác nhau giữa các tam cá nguyệt.
+- **Không phải mọi ảnh đều 800×540:** 24 ảnh huấn luyện và 8 ảnh test có cỡ khác (từ 738×541 đến 799×563).
+- 999 ảnh thuộc **806 mã số** (tiền tố của tên file, ví dụ `010_HC.png` và `010_2HC.png`). Các ảnh cùng mã luôn nằm
+  cùng một fold. Bài báo ghi 551 thai phụ, nên một người có thể có nhiều mã; dữ liệu không cho phép gom theo người.
+- `392_HC.png` và `392_2HC.png` giống hệt nhau (cùng mã nên không rò rỉ). Không thấy ảnh gần trùng giữa các mã khác nhau trong tập huấn luyện. Trong tập test, `263_HC.png` và `280_HC.png` gần như giống hệt.
+- Pixel size: 0,049–0,393 mm (huấn luyện), 0,053–0,371 mm (test).
+- Nhãn bám **mép ngoài** xương sọ: vệt sáng nhất nằm bên trong nhãn 0,7–1,1 mm.
+
+Sinh lại các số này: `bash scripts/make_eda.sh` (ghi `reports/tables/eda.json`).
 
 ## Chia fold
 
@@ -29,5 +34,6 @@ Tam cá nguyệt ước lượng từ HC tham chiếu qua công thức Hadlock (
 ## Tập test
 
 Nhãn bị ẩn. Kết quả chính thức chỉ có khi nộp `reports/submissions/*.csv` lên
-[hc18.grand-challenge.org](https://hc18.grand-challenge.org/). Kiểm tra lại định dạng cột trên trang challenge trước khi nộp.
+[hc18.grand-challenge.org](https://hc18.grand-challenge.org/). Định dạng cột và đơn vị đã đối chiếu với trang challenge ngày 09/12/2026:
+`submission_row` cho ảnh ví dụ `388_HC.png` khớp số trên trang (lệch dưới 0,01 mm).
 Không dùng điểm test để chọn cấu hình.

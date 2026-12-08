@@ -31,7 +31,10 @@ mkdir -p "$WANDB_DIR"
 if [ -n "${HC18_PY:-}" ]; then PY="$HC18_PY"
 elif [ -x .venv/Scripts/python.exe ]; then PY="$HC18_ROOT/.venv/Scripts/python.exe"
 elif [ -x .venv/bin/python ]; then PY="$HC18_ROOT/.venv/bin/python"
-else PY="$(command -v python3 || command -v python)"; fi
+else # run it: on Windows `python3` can be a Microsoft Store stub that exists but does not work
+  for PY in python3 python; do "$PY" -c "" >/dev/null 2>&1 && break; done
+  PY="$(command -v "$PY")"
+fi
 export PY
 
 STATE_DIR="${HC18_STATE_DIR:-data/interim/state}"

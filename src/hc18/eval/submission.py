@@ -1,6 +1,6 @@
 """HC18 grand-challenge submission CSV.
 
-Format (check it against the challenge page before submitting):
+Format (checked against the challenge page on 2026-12-09, including its 388_HC.png example):
 filename, center_x_mm, center_y_mm, semi_axes_a_mm, semi_axes_b_mm, angle_rad
 """
 
