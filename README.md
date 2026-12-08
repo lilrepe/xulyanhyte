@@ -24,6 +24,8 @@ Bài tập lớn môn **ET4500E – Xử lý ảnh y tế**, học kỳ 2026.1.
 
 ## 4. Phương pháp
 
+Kiến trúc mô hình đề xuất (sơ đồ, kích thước từng bước): [docs/MO_HINH_DE_XUAT.html](docs/MO_HINH_DE_XUAT.html).
+
 EDA dữ liệu và mô hình học sâu đề xuất: [docs/BAO_CAO_EDA_MO_HINH.html](docs/BAO_CAO_EDA_MO_HINH.html) (mở bằng trình duyệt, sinh lại hình bằng `bash scripts/make_eda.sh`).
 
 Pipeline cổ điển đã viết gồm các bước: tiền xử lý → bản đồ đặc trưng hộp sọ → sinh ellipse ứng viên → quy hoạch động trong tọa độ cực → fit ellipse bền vững → chọn ứng viên → tính HC (mm) và điểm tin cậy.

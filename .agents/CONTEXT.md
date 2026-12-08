@@ -18,7 +18,7 @@ Python package `src/hc18` (uv, Python 3.12, Hydra configs in `configs/`, W&B). B
 - Setup: `bash scripts/setup_env.sh` (needs uv), then `bash scripts/download_data.sh`
 - Lint + tests: `bash scripts/lint_test.sh` (single test: `bash scripts/lint_test.sh tests/test_geometry.py::test_ransac_ignores_30_percent_outliers`)
 - End-to-end check: `bash scripts/smoke_test.sh` (30 images, W&B off; the 2nd run must compute 0 units)
-- Run: `bash scripts/run_experiment.sh experiment=baseline [overrides]`; grids: `bash scripts/run_grid.sh configs/grids/<x>.yaml --shard i/n`; figures: `bash scripts/make_figures.sh experiment=<x>`; EDA: `bash scripts/make_eda.sh` (needs only `data/raw`); model pages: edit the Markdown in `docs/papers/`, then `bash scripts/make_papers.sh` (never edit the generated HTML); test submission: `bash scripts/make_submission.sh`
+- Run: `bash scripts/run_experiment.sh experiment=baseline [overrides]`; grids: `bash scripts/run_grid.sh configs/grids/<x>.yaml --shard i/n`; figures: `bash scripts/make_figures.sh experiment=<x>`; EDA: `bash scripts/make_eda.sh` (needs only `data/raw`); pictures of the proposed-model page: `bash scripts/make_model_page.sh`; model pages: edit the Markdown in `docs/papers/`, then `bash scripts/make_papers.sh` (never edit the generated HTML); test submission: `bash scripts/make_submission.sh`
 - Full command list: `docs/SETUP.md`; cloud: `docs/CLOUD_RUNBOOK.md`.
 
 Architecture that spans files:
@@ -36,7 +36,7 @@ This is the group assignment (BTL) for course **ET4500E, Medical Image Processin
 The research plan is `docs/HC18_RESEARCH_PLAN.md`, written in Vietnamese. Read it before designing anything. Its key points:
 
 - **Deep learning is allowed (instructor changed the requirement, reported by the user 2026-12-08).** The earlier ban on CNNs, Transformers, Mamba/state-space models and pretrained features no longer applies, including to the group's own model. The research plan and other docs written before this date still state the ban; this file takes precedence.
-- **What exists today is classical only:** `src/hc18` has no DL code. The proposal for the group's model is in `docs/BAO_CAO_EDA_MO_HINH.html` section 5: U-Net with an ImageNet ResNet-34 encoder, then sub-pixel ellipse fit and geometric checks. The user has not confirmed it yet; ask before implementing it.
+- **What exists today is classical only:** `src/hc18` has no DL code. The proposal for the group's model is drawn in `docs/MO_HINH_DE_XUAT.html` and justified in `docs/BAO_CAO_EDA_MO_HINH.html` section 6: U-Net with an ImageNet ResNet-34 encoder, then sub-pixel ellipse fit and geometric checks. The user has not confirmed it yet; ask before implementing it.
 - **Comparison models:** shortlist in `docs/papers/papers.md` section 4.0, one page per model in `docs/papers/<model>/` (fine-tuned DINOv2 via fetalseg, nnU-Net v2). None is downloaded or run, and the planned `compare/` folder does not exist. Do not score UltraSam or SonoBase weights on our folds: they were trained on HC18 images. Any model, in either place, must use the same `configs/splits/folds_v1.csv` folds and the same `hc18.eval` metrics.
 - **Baseline to beat:** van den Heuvel et al., PLoS ONE 2018 (System C): Haar features → Random Forest → Hough (head centre) → dynamic programming in polar coordinates → ellipse fit. On the 335 test images it scores ADF 2.8 ± 3.3 mm, HD 2.0 ± 1.6 mm and Dice 97.0 ± 2.8%. Most of its error comes from trimester-1 cases and a few gross failures.
 - **SOTA on the official HC18 test set** (leaderboard read 2026-12-09, `docs/papers/papers.md` section 3.5): 1.69 ± 1.60 mm, apart from three unexplained 0.74–0.81 mm entries by one account. Published papers: 1.75–1.97 mm. Do not claim "beats SOTA" unless the opponent, dataset and protocol have been verified as equivalent.
@@ -163,3 +163,15 @@ Moved `papers.md` to `docs/papers/papers.md` (older entries still use the old pa
 Sizes were read from source code or papers; U-Net ResNet-34 and the FetalSeg decoder were rebuilt in PyTorch and match the published parameter counts. The nnU-Net plan (patch 640×896) is computed from its planner rules, not from a real run. No model has been trained.
 
 All work since `69371e3` is committed on the branch `docs/papers`, not on `main`. Open (user): review it and merge.
+
+### 2026-12-09 02:13 — Opus 5.5 extra high — status
+
+Added `docs/MO_HINH_DE_XUAT.html`: one page for the architecture of the proposed model (U-Net ResNet-34 diagram, blocks, measurement flow with 4 checks and a RANSAC branch, size and parameters per step, open choices). The text and SVG diagrams are edited in the HTML; its pictures come from `src/hc18/viz/model_page.py` through `scripts/make_model_page.sh`.
+
+The probability map in the pictures is simulated from the label, because no network is trained. The HC of 174.0 mm shown there is not a result. Not committed yet.
+
+Open (user): confirm the proposed model.
+
+### 2026-12-09 02:19 — Sonnet 5.5 low — status
+
+Re: the 2026-12-09 02:13 entry. The proposed-model page is committed and pushed on `docs/papers` at the user's request.
