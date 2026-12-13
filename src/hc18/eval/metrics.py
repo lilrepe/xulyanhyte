@@ -34,7 +34,11 @@ def hausdorff(e1: Ellipse, e2: Ellipse, n: int = 720) -> float:
 
 
 def image_metrics(
-    pred: Ellipse, gt: Ellipse, shape: tuple[int, int], mm_per_px: float, hc_gt_mm: float,
+    pred: Ellipse,
+    gt: Ellipse,
+    shape: tuple[int, int],
+    mm_per_px: float,
+    hc_gt_mm: float,
     failure_mm: float = 10.0,
 ) -> dict:
     """All metrics for one image; ellipses are in original-resolution pixels."""

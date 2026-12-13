@@ -897,10 +897,10 @@ figure svg{max-width:100%;height:auto}
 </tbody></table></div>
 <p>Quyết định của nhóm (01/12/2026):</p>
 <ul>
-<li><strong>Model của nhóm:</strong> không deep learning, nằm trong <code>src/hc18</code>.</li>
+<li><strong>Model của nhóm:</strong> không deep learning, nằm trong <code>src/hc18</code>. <em>(Cập nhật 14/12/2026: giảng viên đã cho dùng học sâu, và pipeline cổ điển cho ADF 16,7 mm trên 5 fold. Model chính của nhóm nay là U-Net ResNet-34 trong <code>src/hc18/dl</code>. Các đối thủ dưới đây vẫn giữ nguyên vai trò.)</em></li>
 <li><strong>Đối thủ:</strong> không giới hạn, chọn các model mạnh nhất có code chạy được.</li>
 <li><strong>Giáo viên đồng ý:</strong> <em>"Nên có so sánh model của em (không dùng DL) với các model SOTA (không có limit)"</em>.</li>
-<li><strong>Chỗ đặt code:</strong> đối thủ chạy trong thư mục riêng <strong><code>compare/</code></strong>, có môi trường riêng (torch, GPU). <code>src/hc18</code> vẫn không có DL; test <code>test_no_deep_learning_imports_in_src</code> chỉ quét <code>src/</code>.</li>
+<li><strong>Chỗ đặt code:</strong> đối thủ chạy trong thư mục riêng <strong><code>compare/</code></strong>, có môi trường riêng (torch, GPU). Test <code>test_deep_learning_imports_only_in_hc18_dl</code> chỉ cho phép import thư viện học sâu trong <code>src/hc18/dl</code>.</li>
 </ul>
 <h3 id="41-danh-sách-đối-thủ">4.1 Danh sách đối thủ</h3>
 <p>Chỉ chọn model <strong>có code công khai</strong>. Các repo đã được kiểm tra tồn tại qua GitHub API ngày 01/12/2026. Paper không có code (Hekal, FDB-Net, Fiorentino...) chỉ so bằng số đã công bố (mục 3.3).</p>

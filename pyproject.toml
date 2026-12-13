@@ -1,7 +1,7 @@
 [project]
 name = "hc18"
 version = "0.1.0"
-description = "Classical (no deep learning) fetal head circumference measurement on HC18"
+description = "Fetal head circumference measurement on HC18: U-Net model (hc18.dl) and a classical baseline"
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [
@@ -20,6 +20,10 @@ dependencies = [
     "tqdm>=4.66",
     "requests>=2.31",
 ]
+
+[project.optional-dependencies]
+# The DL model (python -m hc18.dl). Install torch for your CUDA version first.
+dl = ["torch>=2.2", "torchvision>=0.17", "pillow>=10", "pyyaml>=6"]
 
 [dependency-groups]
 dev = [

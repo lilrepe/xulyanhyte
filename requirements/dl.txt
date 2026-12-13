@@ -1,0 +1,10 @@
+# Deep-learning model only (python -m hc18.dl). Colab and Kaggle already have all of these.
+# Install torch + torchvision for your CUDA version first: https://pytorch.org/get-started/locally/
+torch>=2.2
+torchvision>=0.17
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+pillow>=10
+pyyaml>=6
+matplotlib>=3.9

@@ -12,7 +12,9 @@ PRED_BGR = (60, 60, 230)
 GT_BGR = (60, 200, 60)
 
 
-def overlay(img_gray: np.ndarray, pred: Ellipse | None, gt: Ellipse | None, thickness: int = 2) -> np.ndarray:
+def overlay(
+    img_gray: np.ndarray, pred: Ellipse | None, gt: Ellipse | None, thickness: int = 2
+) -> np.ndarray:
     """RGB uint8 image with the ellipses drawn on it."""
     import cv2
 
@@ -23,5 +25,7 @@ def overlay(img_gray: np.ndarray, pred: Ellipse | None, gt: Ellipse | None, thic
             continue
         center = (round(e.cx * 2**shift), round(e.cy * 2**shift))
         axes = (round(e.a * 2**shift), round(e.b * 2**shift))
-        cv2.ellipse(out, center, axes, math.degrees(e.theta), 0, 360, color, thickness, cv2.LINE_AA, shift)
+        cv2.ellipse(
+            out, center, axes, math.degrees(e.theta), 0, 360, color, thickness, cv2.LINE_AA, shift
+        )
     return cv2.cvtColor(out, cv2.COLOR_BGR2RGB)

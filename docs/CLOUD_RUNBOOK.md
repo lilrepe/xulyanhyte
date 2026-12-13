@@ -1,55 +1,56 @@
-# Chạy trên Colab và Kaggle
+# Chạy mô hình học sâu trên Google Colab
 
-Dùng chung một notebook: [notebooks/cloud_runner.ipynb](../notebooks/cloud_runner.ipynb).
-Pipeline không dùng deep learning nên **không cần GPU**: chọn phiên CPU là đủ (GPU free không giúp gì thêm).
+Notebook: [notebooks/hc18_dl_colab.ipynb](../notebooks/hc18_dl_colab.ipynb). Nó chạy mô hình U-Net ResNet-34 của nhóm (`src/hc18/dl`) trên GPU miễn phí của Colab.
 
-## Cơ chế chạy tiếp (resume)
+Repo là private nên notebook không clone repo mà **nhúng sẵn mã** (khoảng 30 KB). Sau mỗi lần sửa `src/hc18/dl`, `configs/dl` hoặc `configs/splits`, chạy lại `bash scripts/build_colab_notebook.sh` rồi commit notebook mới. Ô 4 của notebook in mã băm SHA-256 của mã nhúng, để biết đang chạy bản nào.
 
-- Mỗi đơn vị công việc (mẫu pixel của một ảnh, mô hình của một fold, bản đồ xác suất của một ảnh...) là một file.
-  File đã có thì bỏ qua.
-- Các file này được đẩy lên **W&B Artifacts** mỗi 10 phút, sau mỗi fold và khi kết thúc.
-  Khi bắt đầu, run kéo artifact về trước rồi mới làm tiếp.
-- Run tự dừng êm khi gần hết giờ (`TIME_BUDGET_MIN`: Kaggle 690, Colab 600 phút), đẩy state lên rồi thoát.
-- W&B run id được tính từ cấu hình, nên chạy lại cùng cấu hình sẽ **nối tiếp đúng run cũ** trên dashboard.
+## Chạy lần đầu
 
-→ Bị ngắt, hết quota, hay đổi tài khoản Gmail/Kaggle: mở notebook ở nơi mới, đặt cùng `WANDB_API_KEY`, **Run all**.
-Không cần chia sẻ Google Drive giữa các tài khoản.
+1. Vào <https://colab.research.google.com> → *File → Upload notebook* → chọn `notebooks/hc18_dl_colab.ipynb`.
+2. *Runtime → Change runtime type → **T4 GPU***.
+3. (Không bắt buộc) Tạo thư mục **My Drive → HC18 → data** rồi đặt 4 file HC18 vào đó. Nếu thiếu, notebook tự tải từ Zenodo (khoảng 180 MB) và kiểm tra md5:
+   `training_set.zip`, `training_set_pixel_size_and_HC.csv`, `test_set.zip`, `test_set_pixel_size.csv`.
+   Thư mục `data` mà notebook cổ điển đã dùng có thể dùng lại nguyên vẹn.
+4. *Runtime → **Run all***, rồi cho phép notebook truy cập Google Drive.
 
-## Chuẩn bị một lần
+Với `TASK = "all"`, notebook làm lần lượt:
+- Train 5 fold, mỗi fold khoảng 15–30 phút trên T4.
+- Chấm từng fold trên phần ảnh mà mô hình chưa thấy.
+- Gom thành báo cáo.
+- Dự đoán 335 ảnh test.
 
-1. Trên laptop: `bash scripts/setup_env.sh`, rồi commit và push `uv.lock`, `requirements/lock.txt`,
-   `configs/splits/folds_v1.csv`. Notebook cài thư viện từ `requirements/lock.txt` của repo trên GitHub.
-2. Lấy API key tại <https://wandb.ai/authorize>.
-3. Repo private: tạo GitHub fine-grained token chỉ có quyền đọc repo này, lưu thành secret `GH_TOKEN`.
+## Bị ngắt giữa chừng
 
-## Google Colab
+Colab miễn phí có thể ngắt sau vài giờ, hoặc khi để không quá lâu.
 
-1. Mở `notebooks/cloud_runner.ipynb` (File → Open notebook → GitHub).
-2. Thanh bên trái → biểu tượng chìa khóa (**Secrets**) → thêm `WANDB_API_KEY` (và `WANDB_ENTITY`, `GH_TOKEN` nếu cần),
-   bật *Notebook access*.
-3. Runtime → Change runtime type → **CPU**. Runtime → **Run all**.
-4. Colab free có khoảng 2 vCPU, 12 GB RAM, ngắt khi để không lâu. Bị ngắt: Run all lại (cùng tài khoản hoặc tài khoản khác).
+- Checkpoint được ghi vào **My Drive → HC18 → dl_runs → `<RUN_NAME>`** sau mỗi epoch. Mỗi checkpoint ghi ra file tạm rồi mới đổi tên, nên không bao giờ bị ghi dở.
+- Muốn chạy tiếp: mở lại notebook, giữ nguyên `RUN_NAME` và các tham số, chọn GPU, rồi **Run all**. Fold đã xong được bỏ qua, fold dở dang chạy tiếp từ epoch đã lưu.
+- Dùng tài khoản Gmail khác: tài khoản đó cũng phải thấy cùng thư mục `HC18` (chia sẻ thư mục, rồi *Add shortcut to Drive* vào My Drive). Nếu không thì sửa `DRIVE_PROJECT` cho đúng đường dẫn.
+- Muốn tự dừng trước khi bị cắt: đặt `TIME_BUDGET_MIN`, ví dụ 200. Hết giờ, notebook dừng sau epoch đang chạy và báo chạy lại.
 
-## Kaggle
+## Chia việc cho nhiều phiên
 
-1. Tạo tài khoản, **xác minh số điện thoại** (Settings → Phone verification). Không xác minh thì không bật được Internet,
-   mà notebook cần Internet để clone repo, cài thư viện và nói chuyện với W&B.
-2. Create → New Notebook → File → Import Notebook → dán link GitHub của `cloud_runner.ipynb`.
-3. Thanh bên phải: *Session options* → Accelerator **None** (CPU), **Internet on**.
-4. Add-ons → **Secrets** → thêm `WANDB_API_KEY` (…), bật cho notebook này.
-5. Chạy tương tác: **Run all**. Chạy nền không cần mở trình duyệt: **Save Version → Save & Run All (Commit)**.
-   Phiên tối đa 12 giờ; CPU khoảng 4 nhân, RAM lớn hơn Colab, phù hợp chạy grid.
-6. `/kaggle/working` chỉ được giữ lại trong bản *Save Version*. Notebook để dữ liệu và cache ở `/tmp` vì state đã nằm trên W&B.
+Đặt `FOLDS = "0,1"` ở phiên này và `FOLDS = "2,3,4"` ở phiên khác. Hai phiên phải dùng cùng thư mục Drive và cùng `RUN_NAME`. Khi mọi fold đã xong, chạy `TASK = "report"`, rồi `TASK = "test"`.
 
-## Chạy song song nhiều tài khoản
+Không cho hai phiên chạy **cùng một fold** cùng lúc: hai bên sẽ ghi đè checkpoint của nhau.
 
-Đặt `TASK = "grid"` và chia shard: tài khoản 1 `SHARD = "0/3"`, tài khoản 2 `"1/3"`, tài khoản 3 `"2/3"`.
-Mỗi điểm grid là một run riêng. Điểm đã xong (trên bất kỳ máy nào) được bỏ qua.
-Không cho hai máy chạy **cùng một** cấu hình cùng lúc.
+## Kết quả
 
-## Lấy kết quả về laptop
+**My Drive → HC18 → dl_reports**:
 
-```bash
-bash scripts/sync_state.sh pull experiment=baseline   # hoặc make_figures.sh tự kéo nếu thiếu
-bash scripts/make_figures.sh experiment=baseline
-```
+| File | Nội dung |
+|---|---|
+| `tables/<RUN_NAME>_summary.json` | ADF, trung vị, P95, Dice, HD, tỉ lệ lỗi, theo từng tam cá nguyệt |
+| `tables/<RUN_NAME>_per_image.csv` | Kết quả từng ảnh: fold, ellipse, cách đo (moments / ransac / fallback), cờ cần xem lại |
+| `figures/<RUN_NAME>/*.png` | Ước lượng so với tham chiếu, Bland–Altman, sai số theo tam cá nguyệt, đường loss, các ca sai nhiều nhất |
+| `submissions/<RUN_NAME>_test.csv` | File nộp lên <https://hc18.grand-challenge.org> (335 dòng) |
+
+## Đổi cấu hình
+
+Thêm vào `OVERRIDES`, ví dụ `["train.epochs=40"]` hoặc `["input.width=384", "input.height=256"]`. Danh sách khóa nằm trong `configs/dl/unet_r34.yaml`.
+
+**Đổi cả `RUN_NAME`** khi đổi cấu hình. Nếu không, các fold đã train theo cấu hình cũ sẽ bị coi là xong.
+
+## Chạy trên máy có GPU thay vì Colab
+
+Xem README, mục 6. Lệnh tương đương với notebook là `bash scripts/dl.sh all`.

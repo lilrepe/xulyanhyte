@@ -14,7 +14,7 @@ Bài tập lớn môn **ET4500E – Xử lý ảnh y tế**, học kỳ 2026.1.
 ## 2. Ràng buộc
 
 - Được dùng học sâu (giảng viên đã bỏ lệnh cấm, cập nhật 08/12/2026). Các tài liệu viết trước ngày này có thể vẫn ghi quy định cũ.
-- Mã trong `src/hc18` hiện vẫn là pipeline cổ điển, chưa có mô hình học sâu nào.
+- Mô hình chính của nhóm là mô hình học sâu trong `src/hc18/dl`. Pipeline cổ điển trong phần còn lại của `src/hc18` được giữ làm mốc so sánh.
 
 ## 3. Dữ liệu
 
@@ -24,52 +24,66 @@ Bài tập lớn môn **ET4500E – Xử lý ảnh y tế**, học kỳ 2026.1.
 
 ## 4. Phương pháp
 
-Kiến trúc mô hình đề xuất (sơ đồ, kích thước từng bước): [docs/MO_HINH_DE_XUAT.html](docs/MO_HINH_DE_XUAT.html).
+Mô hình của nhóm gồm các bước:
 
-EDA dữ liệu và mô hình học sâu đề xuất: [docs/BAO_CAO_EDA_MO_HINH.html](docs/BAO_CAO_EDA_MO_HINH.html) (mở bằng trình duyệt, sinh lại hình bằng `bash scripts/make_eda.sh`).
+1. Đổi cỡ ảnh giữ tỉ lệ rồi đệm về 512×352.
+2. U-Net với encoder ResNet-34 (ImageNet) phân vùng đầu thai nhi.
+3. Phóng xác suất về cỡ gốc, lấy vùng lớn nhất và fit ellipse theo moment.
+4. Chạy 4 kiểm tra hình học. Nếu có kiểm tra không đạt thì fit lại bằng RANSAC và gắn cờ "cần xem lại".
+5. Tính HC theo công thức Ramanujan, nhân với kích thước pixel.
 
-Pipeline cổ điển đã viết gồm các bước: tiền xử lý → bản đồ đặc trưng hộp sọ → sinh ellipse ứng viên → quy hoạch động trong tọa độ cực → fit ellipse bền vững → chọn ứng viên → tính HC (mm) và điểm tin cậy.
+- Sơ đồ và kích thước từng bước: [docs/MO_HINH_DE_XUAT.html](docs/MO_HINH_DE_XUAT.html).
+- Lý do chọn và EDA: [docs/BAO_CAO_EDA_MO_HINH.html](docs/BAO_CAO_EDA_MO_HINH.html).
+- Mã: `src/hc18/dl/`. Cấu hình: `configs/dl/unet_r34.yaml`.
 
-Chi tiết: [docs/HC18_RESEARCH_PLAN.md](docs/HC18_RESEARCH_PLAN.md). Sơ đồ toàn bộ quy trình, mô tả dữ liệu và đầu ra: [docs/PIPELINE.html](docs/PIPELINE.html) (mở bằng trình duyệt).
+Pipeline cổ điển (đặc trưng pixel → LightGBM → Hough → quy hoạch động → fit ellipse) vẫn nằm trong `src/hc18` và chạy được bằng `scripts/run_experiment.sh`. Chi tiết: [docs/HC18_RESEARCH_PLAN.md](docs/HC18_RESEARCH_PLAN.md), [docs/PIPELINE.html](docs/PIPELINE.html).
 
 ## 5. Cấu trúc thư mục
 
 ```text
-configs/     cấu hình Hydra (preprocess, features, classifier, geometry, experiment, grids, sweeps, splits)
-src/hc18/    data/ preprocess/ features/ pixelclf/ geometry/ eval/ pipeline/ tracking/ viz/ utils/
-scripts/     lối vào duy nhất (bash): cài đặt, tải dữ liệu, chạy, grid, sweep, hình, nộp bài
-tests/       pytest
-notebooks/   cloud_runner.ipynb (Colab/Kaggle, có resume), 01_eda.ipynb
-docs/        kế hoạch, cài đặt, dữ liệu, chạy trên cloud, nhật ký thực nghiệm
-docs/papers/ papers.md (tài liệu, SOTA) và một thư mục mô tả chi tiết cho mỗi mô hình
+configs/dl/     cấu hình mô hình học sâu
+configs/splits/ folds_v1.csv: 5 fold chung cho mọi mô hình (ảnh cùng mã số ở cùng fold)
+configs/        còn lại: cấu hình Hydra của pipeline cổ điển
+src/hc18/dl/    mô hình học sâu: data, model, augment, train, measure, report
+src/hc18/       data/ eval/ geometry/ dùng chung; preprocess/ features/ pixelclf/ pipeline/ ... của pipeline cổ điển
+scripts/        lối vào (bash): dl.sh, dl_smoke.sh, build_colab_notebook.sh, và các script của pipeline cổ điển
+notebooks/      hc18_dl_colab.ipynb (Colab GPU, có chạy tiếp), 01_eda.ipynb
+tests/          pytest
+docs/           tài liệu; docs/papers/: tài liệu tham khảo, SOTA, một trang cho mỗi mô hình
 data/ models/ reports/ .cache/   sinh ra khi chạy, không commit
-.agents/     hướng dẫn và kênh giao tiếp cho các AI agent
+.agents/        hướng dẫn và kênh giao tiếp cho các AI agent
 ```
 
 ## 6. Cài đặt và chạy
 
+**Trên Colab (không cần máy có GPU):** tải `notebooks/hc18_dl_colab.ipynb` lên Colab, chọn *T4 GPU*, rồi **Run all**. Notebook nhúng sẵn mã của repo, dữ liệu và checkpoint nằm trên Google Drive. Bị ngắt thì Run all lại, việc dở dang chạy tiếp. Hướng dẫn: [docs/CLOUD_RUNBOOK.md](docs/CLOUD_RUNBOOK.md).
+
+**Trên máy có GPU NVIDIA (nhờ người khác chạy):**
+
 ```bash
-pip install --user uv && bash scripts/setup_env.sh   # Python 3.12 + thư viện đã khóa
-cp .env.example .env                                 # điền WANDB_API_KEY
-bash scripts/download_data.sh
-bash scripts/lint_test.sh && bash scripts/smoke_test.sh
-bash scripts/run_experiment.sh experiment=baseline   # CV 5 fold, log lên W&B
-bash scripts/make_figures.sh experiment=baseline     # reports/figures, reports/tables
+# Python 3.10+; cài torch + torchvision bản CUDA theo https://pytorch.org/get-started/locally/
+pip install -r requirements/dl.txt
+bash scripts/download_data.sh        # HC18 từ Zenodo vào data/raw, có kiểm tra md5
+bash scripts/dl_smoke.sh             # chạy thử 2 phút, kể cả trên CPU
+bash scripts/dl.sh all               # train 5 fold + báo cáo + file nộp test
 ```
 
-- Toàn bộ lệnh: [docs/SETUP.md](docs/SETUP.md).
-- Colab / Kaggle, chạy tiếp khi bị ngắt hoặc đổi tài khoản: [docs/CLOUD_RUNBOOK.md](docs/CLOUD_RUNBOOK.md).
-- Pipeline cổ điển chạy trên CPU. Huấn luyện mô hình học sâu cần GPU (Colab, Kaggle).
+Kết quả nằm ở `reports/tables/unet_r34_summary.json`, `reports/figures/unet_r34/` và `reports/submissions/unet_r34_test.csv`. Checkpoint nằm ở `models/dl/unet_r34/`. Chạy lại cùng lệnh thì phần đã xong được bỏ qua. Chỉ gửi lại thư mục `models/dl/unet_r34/` (khoảng 0,5 GB) và `reports/`.
+
+Pipeline cổ điển dùng môi trường uv riêng: [docs/SETUP.md](docs/SETUP.md).
 
 ## 7. Đánh giá và kết quả
 
-Chỉ số chính là sai số tuyệt đối của chu vi đầu (ADF, tính bằng mm), báo cáo riêng theo từng tam cá nguyệt.
+Chỉ số chính là sai số tuyệt đối của chu vi đầu (ADF, tính bằng mm), báo cáo riêng theo từng tam cá nguyệt. Kết quả "out-of-fold" là trung bình trên 999 ảnh train, mỗi ảnh được chấm bằng mô hình chưa thấy fold của nó.
 
-| Phương pháp | ADF (mm) | Dice (%) | HD (mm) |
-|---|---:|---:|---:|
-| Baseline van den Heuvel et al. 2018 (System C) | 2,8 ± 3,3 | 97,0 ± 2,8 | 2,0 ± 1,6 |
-| Nhóm (validation nội bộ) | _TODO_ | _TODO_ | _TODO_ |
-| Nhóm (test chính thức, nộp trên grand-challenge) | _TODO_ | _TODO_ | _TODO_ |
+| Phương pháp | Đánh giá | ADF (mm) | Trung vị (mm) | Dice (%) | HD (mm) | Lỗi > 10 mm |
+|---|---|---:|---:|---:|---:|---:|
+| Baseline van den Heuvel et al. 2018 (System C) | test chính thức | 2,8 ± 3,3 | | 97,0 ± 2,8 | 2,0 ± 1,6 | |
+| Pipeline cổ điển của nhóm (LightGBM, Colab 13/12/2026) | 5 fold, 999 ảnh | 16,67 ± 47,08 | 3,99 | 89,0 | 7,50 | 17,9 % |
+| U-Net ResNet-34 của nhóm | 5 fold, 999 ảnh | _chưa chạy_ | | | | |
+| U-Net ResNet-34 của nhóm | test chính thức | _chưa nộp_ | | | | |
+
+Pipeline cổ điển sai nhiều nhất ở tam cá nguyệt 3 (ADF 60,2 mm). Đó là lý do nhóm chuyển sang mô hình học sâu. Phân tích kèm hình và các bước đã làm: [docs/KET_QUA_CO_DIEN_VA_DL.html](docs/KET_QUA_CO_DIEN_VA_DL.html).
 
 ## 8. Thành viên và phân công
 

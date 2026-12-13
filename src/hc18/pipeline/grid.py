@@ -34,8 +34,12 @@ def main() -> None:
     from hc18.pipeline.runner import resolve_ids, run_cv
     from hc18.tracking.wb import remote_run_done
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("grid", type=Path)
     ap.add_argument("--shard", default="0/1", help="i/n: run every n-th grid point starting at i")
     ap.add_argument("--dry-run", action="store_true")
@@ -48,7 +52,9 @@ def main() -> None:
         for overrides in runs:
             cfg = compose("config", overrides=overrides + args.overrides)
             paths, _, _, rid = resolve_ids(cfg)
-            done = (paths.state / f"eval-{rid}" / "summary.json").exists() or remote_run_done(cfg, rid)
+            done = (paths.state / f"eval-{rid}" / "summary.json").exists() or remote_run_done(
+                cfg, rid
+            )
             log.info("%s %s %s", "SKIP" if done else "RUN ", rid, " ".join(overrides))
             if not done and not args.dry_run:
                 run_cv(cfg)  # exits with code 3 if the time budget runs out

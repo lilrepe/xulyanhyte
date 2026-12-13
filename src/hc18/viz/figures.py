@@ -46,7 +46,9 @@ class FigCtx:
 
     def need_results(self) -> pd.DataFrame:
         if self.per_image is None:
-            raise MissingData(f"no CV results for run {self.run_id}: run scripts/run_experiment.sh first")
+            raise MissingData(
+                f"no CV results for run {self.run_id}: run scripts/run_experiment.sh first"
+            )
         return self.per_image
 
 
@@ -124,7 +126,9 @@ def worst_cases(fc: FigCtx, k: int = 6):
         pred = Ellipse(r.pred_cx, r.pred_cy, r.pred_a, r.pred_b, r.pred_theta)
         gt = gt_ellipse(raw / r.filename.replace(".png", "_Annotation.png"))
         ax.imshow(overlay(read_gray(raw / r.filename), pred, gt))
-        ax.set_title(f"{r.filename} T{r.trimester}\nADF {r.adf_mm:.1f} mm, score {r.score:.2f}", fontsize=9)
+        ax.set_title(
+            f"{r.filename} T{r.trimester}\nADF {r.adf_mm:.1f} mm, score {r.score:.2f}", fontsize=9
+        )
         ax.axis("off")
     fig.suptitle("worst cases (green: expert, red: prediction)")
     return fig
@@ -173,8 +177,12 @@ def make_figures(cfg) -> None:
     eval_dir = paths.state / names["eval"]
     if not (eval_dir / "per_image.csv").exists() and cfg.logger.enabled:
         for stage in ("eval", "probmap"):
-            pull_artifact(cfg.logger.entity, cfg.logger.project, names[stage], paths.state / names[stage])
-    per_image = pd.read_csv(eval_dir / "per_image.csv") if (eval_dir / "per_image.csv").exists() else None
+            pull_artifact(
+                cfg.logger.entity, cfg.logger.project, names[stage], paths.state / names[stage]
+            )
+    per_image = (
+        pd.read_csv(eval_dir / "per_image.csv") if (eval_dir / "per_image.csv").exists() else None
+    )
     fc = FigCtx(cfg, paths, keys, rid, splits, per_image)
 
     out_dir = paths.figures / cfg.run.name

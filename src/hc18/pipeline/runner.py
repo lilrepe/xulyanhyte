@@ -107,7 +107,9 @@ def unit_probmap(row, cfg, model_paths: list[str], out: Path) -> None:
 def unit_geometry(row, cfg, prob_path: Path, out: Path) -> None:
     t0 = time.perf_counter()
     prob = read_png(prob_path).astype(np.float32) / 255.0
-    m = measure(prob, _mm_per_px_work(row, cfg), cfg.geometry, seed=_seed(cfg.run.seed, row["filename"]))
+    m = measure(
+        prob, _mm_per_px_work(row, cfg), cfg.geometry, seed=_seed(cfg.run.seed, row["filename"])
+    )
     write_json(
         out,
         {
@@ -173,7 +175,9 @@ def setup(cfg, job_type: str) -> tuple[Ctx, pd.DataFrame]:
     return ctx, splits
 
 
-def _run_units(ctx: Ctx, stage_dir: Path, todo: list[tuple[Path, object, tuple]], desc: str) -> None:
+def _run_units(
+    ctx: Ctx, stage_dir: Path, todo: list[tuple[Path, object, tuple]], desc: str
+) -> None:
     """Run the missing units in chunks; between chunks check the time budget and sync."""
     pending = [t for t in todo if not t[0].exists()]
     log.info("%-9s %4d/%d units to compute", desc, len(pending), len(todo))
@@ -196,7 +200,10 @@ def train_index(ctx: Ctx, splits: pd.DataFrame) -> pd.DataFrame:
 
 def ensure_samples(ctx: Ctx, rows: pd.DataFrame) -> Path:
     d = ctx.pulled("samples")
-    todo = [(d / f"{_stem(r.filename)}.npz", unit_samples, (r._asdict(), ctx.cfg)) for r in rows.itertuples()]
+    todo = [
+        (d / f"{_stem(r.filename)}.npz", unit_samples, (r._asdict(), ctx.cfg))
+        for r in rows.itertuples()
+    ]
     _run_units(ctx, d, todo, "samples")
     return d
 
@@ -268,7 +275,9 @@ def run_cv(cfg) -> dict:
                 ctx.run.log({"fold": f, **{f"fold/{k}": v for k, v in summarize(df).items()}})
             ctx.syncer.push(eval_dir)
 
-        per_image = pd.concat([pd.read_csv(eval_dir / f"fold{f}.csv") for f in folds], ignore_index=True)
+        per_image = pd.concat(
+            [pd.read_csv(eval_dir / f"fold{f}.csv") for f in folds], ignore_index=True
+        )
         summary = summarize(per_image)
         per_image.to_csv(eval_dir / "per_image.csv", index=False)
         write_json(eval_dir / "summary.json", {"run_id": ctx.run_id, "name": cfg.run.name,
@@ -290,7 +299,9 @@ def run_test(cfg) -> Path:
     try:
         index = train_index(ctx, splits)
         samples_dir = ensure_samples(ctx, index)
-        models = [str(ensure_model(ctx, index, f, samples_dir)) for f in sorted(index.fold.unique())]
+        models = [
+            str(ensure_model(ctx, index, f, samples_dir)) for f in sorted(index.fold.unique())
+        ]
         test = load_index(ctx.paths.raw, "test")
         prob_dir = ctx.pulled("probmap") / "test"
         geo_dir = ctx.pulled("geometry") / "test"

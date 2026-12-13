@@ -11,15 +11,31 @@ The single instruction and coordination file for coding agents (`claude`, `codex
 - To reply to or close an entry, add a new one with `Re: <heading of the entry>` on its first line.
 - Keep entries short: which files changed, what remains open, who acts next.
 
-## Current state
+## Hard rule: never train on this machine
 
-Python package `src/hc18` (uv, Python 3.12, Hydra configs in `configs/`, W&B). Bash scripts in `scripts/` are the only entrypoints; each sources `scripts/_env.sh`, which keeps all caches in `.cache/` next to the repo (the laptop's C: drive is nearly full) and picks `.venv` python (or `$HC18_PY` on Colab/Kaggle).
+The user's laptop has no GPU and training makes it unusable (user decision 2026-12-14).
 
-- Setup: `bash scripts/setup_env.sh` (needs uv), then `bash scripts/download_data.sh`
+- Agents must **never** run training or any long model run here: no `scripts/dl.sh train|all`, no `python -m hc18.dl train`, no classical `run_experiment.sh` CV, no "short check" runs on CPU.
+- Do not run the Colab notebook locally, even with a fake Drive. Notebooks run only on the Colab server, started by the user.
+- Allowed locally: editing code, `lint_test.sh`, unit tests (`tests/`), and, only if the user asks, `scripts/dl_smoke.sh` (30 images, about 2 minutes).
+- Write the code normally, as if it runs here: `scripts/dl.sh` and `requirements/dl.txt` are for a teammate with a GPU. Train only on Colab or on that teammate's machine.
+- Delete temporary files you create (caches, checkpoints, scratch data) when you finish.
+
+
+Python package `src/hc18`. Two models share `data/`, `eval/`, `geometry/` and the folds in `configs/splits/folds_v1.csv` (committed, identical to the folds of the classical Colab run):
+
+- **Main model, deep learning:** `src/hc18/dl` (U-Net ResNet-34 → filled head mask → moment ellipse → checks → HC), config `configs/dl/unet_r34.yaml`. Needs only torch, torchvision, numpy, scipy, pandas, pillow, pyyaml and matplotlib (`requirements/dl.txt`), no uv, no Hydra, no W&B.
+- **Classical baseline:** the rest of `src/hc18` (uv, Python 3.12, Hydra configs in `configs/`, W&B).
+
+Bash scripts in `scripts/` are the entrypoints; each sources `scripts/_env.sh`, which keeps all caches in `.cache/` next to the repo (the laptop's C: drive is nearly full), puts `src/` on `PYTHONPATH` and picks `.venv` python (or `$HC18_PY`).
+
+- DL model: `bash scripts/dl.sh all` (5-fold CV + report + test CSV; `train --folds 0,1`, `report`, `test`; overrides like `train.epochs=40 run_name=x`), check in ~2 min on CPU: `bash scripts/dl_smoke.sh`. Checkpoints in `models/dl/<run>/fold<k>/`, results in `reports/`. Re-running resumes.
+- Colab notebook `notebooks/hc18_dl_colab.ipynb` is generated: after changing `src/hc18/dl`, `configs/dl` or `configs/splits`, run `bash scripts/build_colab_notebook.sh` (the repo is private, so the notebook embeds the code). Never edit the notebook by hand. Runbook: `docs/CLOUD_RUNBOOK.md`.
+- Classical setup: `bash scripts/setup_env.sh` (needs uv), then `bash scripts/download_data.sh`
 - Lint + tests: `bash scripts/lint_test.sh` (single test: `bash scripts/lint_test.sh tests/test_geometry.py::test_ransac_ignores_30_percent_outliers`)
 - End-to-end check: `bash scripts/smoke_test.sh` (30 images, W&B off; the 2nd run must compute 0 units)
 - Run: `bash scripts/run_experiment.sh experiment=baseline [overrides]`; grids: `bash scripts/run_grid.sh configs/grids/<x>.yaml --shard i/n`; figures: `bash scripts/make_figures.sh experiment=<x>`; EDA: `bash scripts/make_eda.sh` (needs only `data/raw`); pictures of the proposed-model page: `bash scripts/make_model_page.sh`; model pages: edit the Markdown in `docs/papers/`, then `bash scripts/make_papers.sh` (never edit the generated HTML); test submission: `bash scripts/make_submission.sh`
-- Full command list: `docs/SETUP.md`; cloud: `docs/CLOUD_RUNBOOK.md`.
+- Classical command list: `docs/SETUP.md`.
 
 Architecture that spans files:
 - `pipeline/runner.py` runs stages samples → model (per fold) → probmap → geometry → eval. Each unit is one file written atomically (`utils/io.py`) and skipped if present.
@@ -27,7 +43,8 @@ Architecture that spans files:
 - `tracking/artifact_sync.py` mirrors each stage dir to a W&B artifact of the same name. A run pulls first and pushes periodically; that is how Colab/Kaggle runs resume across sessions and accounts. W&B run ids are deterministic (`pipeline/keys.py:run_id`).
 - Implementations are chosen by name through registries (`preprocess`, `features`, `pixelclf/models.py`, `geometry/hypotheses.py`, `viz/figures.py`); add a new technique by registering a function and adding a YAML file in the matching `configs/` group.
 - Report figures come only from code, never hand-made: `viz/figures.py` (`@figure("id")`) for results, `viz/eda.py` for the dataset. `make_eda.sh` also refreshes the figures embedded in `docs/BAO_CAO_EDA_MO_HINH.html`.
-- `tests/test_infra.py::test_no_deep_learning_imports_in_src` still fails on any DL import in `src/`. It dates from the old no-DL rule (lifted, see Project); change or remove it when the team puts DL code in `src/hc18`.
+- `tests/test_infra.py::test_deep_learning_imports_only_in_hc18_dl`: torch & co. may be imported only in `src/hc18/dl`, so the classical pipeline runs without torch.
+- DL resume: `dl/train.py` writes `last.pt` every epoch (atomic), seeds each epoch from (seed, fold, epoch) so a resumed run sees the same batches, and uses the last-epoch weights (no checkpoint selection on the scored fold).
 
 ## Project
 
@@ -36,7 +53,7 @@ This is the group assignment (BTL) for course **ET4500E, Medical Image Processin
 The research plan is `docs/HC18_RESEARCH_PLAN.md`, written in Vietnamese. Read it before designing anything. Its key points:
 
 - **Deep learning is allowed (instructor changed the requirement, reported by the user 2026-12-08).** The earlier ban on CNNs, Transformers, Mamba/state-space models and pretrained features no longer applies, including to the group's own model. The research plan and other docs written before this date still state the ban; this file takes precedence.
-- **What exists today is classical only:** `src/hc18` has no DL code. The proposal for the group's model is drawn in `docs/MO_HINH_DE_XUAT.html` and justified in `docs/BAO_CAO_EDA_MO_HINH.html` section 6: U-Net with an ImageNet ResNet-34 encoder, then sub-pixel ellipse fit and geometric checks. The user has not confirmed it yet; ask before implementing it.
+- **The group's model is deep learning (user decision 2026-12-14):** the classical pipeline scored ADF 16.67 ± 47.08 mm (median 3.99, failure 17.9 %, T3 60.2 mm) on 5 folds in the user's Colab run of commit `69371e3`. The model drawn in `docs/MO_HINH_DE_XUAT.html` and justified in `docs/BAO_CAO_EDA_MO_HINH.html` section 6 is implemented in `src/hc18/dl`; no full GPU result yet. The classical pipeline stays as a baseline.
 - **Comparison models:** shortlist in `docs/papers/papers.md` section 4.0, one page per model in `docs/papers/<model>/` (fine-tuned DINOv2 via fetalseg, nnU-Net v2). None is downloaded or run, and the planned `compare/` folder does not exist. Do not score UltraSam or SonoBase weights on our folds: they were trained on HC18 images. Any model, in either place, must use the same `configs/splits/folds_v1.csv` folds and the same `hc18.eval` metrics.
 - **Baseline to beat:** van den Heuvel et al., PLoS ONE 2018 (System C): Haar features → Random Forest → Hough (head centre) → dynamic programming in polar coordinates → ellipse fit. On the 335 test images it scores ADF 2.8 ± 3.3 mm, HD 2.0 ± 1.6 mm and Dice 97.0 ± 2.8%. Most of its error comes from trimester-1 cases and a few gross failures.
 - **SOTA on the official HC18 test set** (leaderboard read 2026-12-09, `docs/papers/papers.md` section 3.5): 1.69 ± 1.60 mm, apart from three unexplained 0.74–0.81 mm entries by one account. Published papers: 1.75–1.97 mm. Do not claim "beats SOTA" unless the opponent, dataset and protocol have been verified as equivalent.
@@ -175,3 +192,22 @@ Open (user): confirm the proposed model.
 ### 2026-12-09 02:19 — Sonnet 5.5 low — status
 
 Re: the 2026-12-09 02:13 entry. The proposed-model page is committed and pushed on `docs/papers` at the user's request.
+
+### 2026-12-14 03:10 — Opus 5.5 low — decision
+
+User decision: drop the classical pipeline as the group's model (Colab result above) and implement the proposed DL model, runnable both by a teammate with a GPU (`scripts/dl.sh`) and by the user on Colab.
+
+Added: `src/hc18/dl/` (config, data, model, augment, measure, train, report, `__main__`), `configs/dl/unet_r34.yaml`, `configs/splits/folds_v1.csv` (generated with scikit-learn 1.8.0, same counts as the Colab run), `scripts/{dl,dl_smoke,build_colab_notebook}.sh`, `scripts/build_colab_notebook.py`, `notebooks/hc18_dl_colab.ipynb`, `requirements/dl.txt`, `tests/test_dl.py`. Removed `notebooks/cloud_runner.ipynb` (classical, needed a GitHub token for the private repo). Rewrote `docs/CLOUD_RUNBOOK.md`; updated README, SETUP, papers.md, the model pages and the EDA report status line. `ruff format` applied to all of `src/` and `tests/` (it had never passed; formatting only).
+
+Checked: 25 tests pass; `dl_smoke.sh` and the notebook (fake Drive, 30 images) run end to end, resume skips finished folds.
+
+Found while testing: a leak that adds 8 mm to HC gives Dice(region, ellipse) 0.955, so the proposal's 0.95 threshold missed it. Default is now 0.98; tune it on the `region_dice` column of the OOF results.
+
+Open (user): run the notebook on a T4, then fill README section 7 with the 5-fold result.
+
+### 2026-12-14 03:25 — Opus 5.5 low — decision
+
+User decision: no training on this laptop, and no local runs of the Colab notebook (rule added above). Stopped the CPU check run of fold 0 after 4 epochs (320x224 input, val Dice 0.962 at epoch 2 and 0.964 at epoch 4, no HC error yet). Deleted all temporary caches and checkpoints.
+
+Added `docs/KET_QUA_CO_DIEN_VA_DL.html`: classical 5-fold result with 3 figures from the user's Colab run, the switch to DL, what was built, checks run. It was built once by a throwaway script, so edit the HTML directly. Linked from README section 7.
+

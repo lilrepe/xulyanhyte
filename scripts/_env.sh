@@ -25,6 +25,10 @@ export MPLCONFIGDIR="${MPLCONFIGDIR:-$HC18_CACHE_DIR/matplotlib}"
 export JOBLIB_TEMP_FOLDER="$HC18_CACHE_DIR/tmp"
 export TMPDIR="$HC18_CACHE_DIR/tmp" TMP="$HC18_CACHE_DIR/tmp" TEMP="$HC18_CACHE_DIR/tmp"
 export PYTHONUTF8=1
+export TORCH_HOME="${TORCH_HOME:-$HC18_CACHE_DIR/torch}" # ImageNet weights (~85 MB)
+# Import hc18 from src/ without installing the package (Windows python wants ";").
+_sep=":"; if command -v cygpath >/dev/null 2>&1; then _sep=";"; fi
+export PYTHONPATH="$HC18_ROOT/src${PYTHONPATH:+$_sep$PYTHONPATH}"
 mkdir -p "$WANDB_DIR"
 
 # Python: $HC18_PY > project venv (uv) > system python (cloud notebooks install into it).

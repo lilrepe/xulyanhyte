@@ -7,8 +7,19 @@ from hc18.utils.hashing import stable_hash
 from hc18.utils.io import atomic_path, write_json
 
 SRC = Path(__file__).resolve().parents[1] / "src"
-FORBIDDEN = {"torch", "tensorflow", "keras", "timm", "onnx", "onnxruntime", "jax", "flax",
-             "segmentation_models_pytorch", "monai", "transformers"}
+FORBIDDEN = {
+    "torch",
+    "tensorflow",
+    "keras",
+    "timm",
+    "onnx",
+    "onnxruntime",
+    "jax",
+    "flax",
+    "segmentation_models_pytorch",
+    "monai",
+    "transformers",
+}
 
 
 def test_stable_hash_ignores_key_order():
@@ -42,9 +53,12 @@ def test_atomic_write_leaves_nothing_on_failure(tmp_path):
     assert target.exists()
 
 
-def test_no_deep_learning_imports_in_src():
+def test_deep_learning_imports_only_in_hc18_dl():
+    """The classical pipeline must keep running without torch; DL code lives in src/hc18/dl."""
     bad = []
     for py in SRC.rglob("*.py"):
+        if "dl" in py.relative_to(SRC / "hc18").parts[:1]:
+            continue
         for node in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
             names = []
             if isinstance(node, ast.Import):
@@ -52,4 +66,4 @@ def test_no_deep_learning_imports_in_src():
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names = [node.module]
             bad += [f"{py.name}: {n}" for n in names if n.split(".")[0] in FORBIDDEN]
-    assert not bad, f"deep-learning imports are not allowed: {bad}"
+    assert not bad, f"deep-learning imports outside src/hc18/dl: {bad}"

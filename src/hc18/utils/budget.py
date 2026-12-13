@@ -33,7 +33,9 @@ class Budget:
         return (time.monotonic() - self.start) / 60
 
     def exhausted(self) -> bool:
-        return self.stop_requested or (self.deadline is not None and time.monotonic() >= self.deadline)
+        return self.stop_requested or (
+            self.deadline is not None and time.monotonic() >= self.deadline
+        )
 
     def check(self) -> None:
         if self.exhausted():

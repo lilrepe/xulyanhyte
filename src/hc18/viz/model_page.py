@@ -39,7 +39,9 @@ def to_network(img: np.ndarray) -> tuple[np.ndarray, tuple[int, int]]:
     s = min(NET_W / w, NET_H / h)
     tw, th = round(w * s), round(h * s)
     out = np.zeros((NET_H, NET_W), np.float32)
-    out[:th, :tw] = np.asarray(Image.fromarray(img.astype(np.float32)).resize((tw, th), Image.Resampling.BILINEAR))
+    out[:th, :tw] = np.asarray(
+        Image.fromarray(img.astype(np.float32)).resize((tw, th), Image.Resampling.BILINEAR)
+    )
     return out, (tw, th)
 
 
@@ -88,7 +90,16 @@ def canvas(shape: tuple[int, int], width: float = 4.2):
 
 
 def caption(ax, text: str) -> None:
-    ax.text(0.03, 0.95, text, transform=ax.transAxes, va="top", color="white", fontsize=15, fontweight="bold")
+    ax.text(
+        0.03,
+        0.95,
+        text,
+        transform=ax.transAxes,
+        va="top",
+        color="white",
+        fontsize=15,
+        fontweight="bold",
+    )
 
 
 def draw(ax, e: Ellipse, color: str, **kw) -> None:
@@ -97,13 +108,21 @@ def draw(ax, e: Ellipse, color: str, **kw) -> None:
 
 
 def tint(ax, region: np.ndarray, color: str = BLUE, alpha: float = 0.38) -> None:
-    ax.imshow(np.dstack([np.full(region.shape, c) for c in matplotlib.colors.to_rgb(color)] + [region * alpha]))
+    ax.imshow(
+        np.dstack(
+            [np.full(region.shape, c) for c in matplotlib.colors.to_rgb(color)] + [region * alpha]
+        )
+    )
 
 
 def main() -> None:
     root = Path(os.environ.get("HC18_ROOT", "."))
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--raw-dir", type=Path, default=Path(os.environ.get("HC18_DATA_DIR", root / "data")) / "raw")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--raw-dir", type=Path, default=Path(os.environ.get("HC18_DATA_DIR", root / "data")) / "raw"
+    )
     ap.add_argument("--page", type=Path, default=root / "docs/MO_HINH_DE_XUAT.html")
     ap.add_argument("--image", default="275_HC.png", help="training image to show")
     args = ap.parse_args()
@@ -152,15 +171,19 @@ def main() -> None:
     save(fig, "step_result")
 
     # Step 4 on a simulated failure: the region leaks out of the head.
-    yy, xx = np.mgrid[: NET_H, : NET_W]
+    yy, xx = np.mgrid[:NET_H, :NET_W]
     edge = ellipse_points(gt_ellipse_from_mask(read(row.annot_path)))[200] * inner[0] / img.shape[1]
     blob = ((xx - edge[0]) / 62) ** 2 + ((yy - edge[1]) / 40) ** 2 < 1
-    blob[inner[1]:] = False
-    bad = to_original(gaussian_filter(np.maximum(to_network(truth)[0], blob), 2.5), inner, img.shape)
+    blob[inner[1] :] = False
+    bad = to_original(
+        gaussian_filter(np.maximum(to_network(truth)[0], blob), 2.5), inner, img.shape
+    )
     bad_region = largest_region(bad)
     e_bad = fit_moments(bad_region)
     pts = level_line(bad)
-    pts = pts[(pts > 1).all(axis=1) & (pts < np.array(img.shape[::-1]) - 2).all(axis=1)]  # not the image border
+    pts = pts[
+        (pts > 1).all(axis=1) & (pts < np.array(img.shape[::-1]) - 2).all(axis=1)
+    ]  # not the image border
     e_fix, inliers = fit_ransac(pts)
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.95))
     for ax, title in zip(axes, (
@@ -178,8 +201,12 @@ def main() -> None:
     fig.tight_layout()
     save(fig, "check_demo")
 
-    print(f"{args.image}: reference {row.hc_mm:.2f} mm, {px:.4f} mm/px, resized {inner}, a={e.a:.2f} b={e.b:.2f} px")
-    print(f"clean: HC {hc(e, px):.2f} mm, ratio {e.b / e.a:.3f}, dice {dice(region, ellipse_mask(e, img.shape)):.4f}")
+    print(
+        f"{args.image}: reference {row.hc_mm:.2f} mm, {px:.4f} mm/px, resized {inner}, a={e.a:.2f} b={e.b:.2f} px"
+    )
+    print(
+        f"clean: HC {hc(e, px):.2f} mm, ratio {e.b / e.a:.3f}, dice {dice(region, ellipse_mask(e, img.shape)):.4f}"
+    )
     print(f"leak:  moments {hc(e_bad, px):.2f} mm (ratio {e_bad.b / e_bad.a:.3f}, "
           f"dice {dice(bad_region, ellipse_mask(e_bad, img.shape)):.4f}), RANSAC {hc(e_fix, px):.2f} mm")  # fmt: skip
     if args.page.exists():

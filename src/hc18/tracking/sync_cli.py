@@ -21,7 +21,9 @@ def main() -> None:
     from hc18.pipeline.runner import resolve_ids
     from hc18.tracking.artifact_sync import Syncer, pull_artifact
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
     if len(sys.argv) < 2 or sys.argv[1] not in ("pull", "push"):
         sys.exit(__doc__)
     action, overrides = sys.argv[1], sys.argv[2:]

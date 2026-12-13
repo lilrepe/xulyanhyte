@@ -1,5 +1,7 @@
 # Cài đặt và chạy (laptop / workstation)
 
+Tài liệu này dành cho **pipeline cổ điển**. Mô hình học sâu của nhóm (`src/hc18/dl`) không cần uv: xem README, mục 6, hoặc [CLOUD_RUNBOOK.md](CLOUD_RUNBOOK.md) để chạy trên Colab.
+
 Mọi lệnh chạy bằng **bash**: Git Bash trên Windows, terminal thường trên Linux. Không cần `make`.
 
 ## 1. Lần đầu
@@ -14,7 +16,7 @@ bash scripts/lint_test.sh        # ruff + pytest
 bash scripts/smoke_test.sh       # chạy thử end-to-end trên 30 ảnh, W&B tắt
 ```
 
-`uv.lock` và `requirements/lock.txt` phải được commit: Colab/Kaggle cài từ `requirements/lock.txt`.
+Nên commit `uv.lock` và `requirements/lock.txt` để mọi máy cài cùng phiên bản thư viện.
 
 ## 2. Chạy thực nghiệm
 
@@ -44,7 +46,7 @@ configs/      Hydra: mỗi thư mục là một nhóm lựa chọn (preprocess, 
 src/hc18/     data/ preprocess/ features/ pixelclf/ geometry/ eval/ pipeline/ tracking/ viz/ utils/
 scripts/      lối vào duy nhất (bash)
 tests/        pytest (test cần dữ liệu tự bỏ qua nếu chưa tải)
-notebooks/    cloud_runner.ipynb (Colab/Kaggle), 01_eda.ipynb
+notebooks/    hc18_dl_colab.ipynb (mô hình học sâu trên Colab), 01_eda.ipynb
 data/ models/ reports/ .cache/   sinh ra, không commit
 ```
 

@@ -12,7 +12,14 @@ import pandas as pd
 
 from hc18.geometry.ellipse_fit import Ellipse
 
-COLUMNS = ["filename", "center_x_mm", "center_y_mm", "semi_axes_a_mm", "semi_axes_b_mm", "angle_rad"]
+COLUMNS = [
+    "filename",
+    "center_x_mm",
+    "center_y_mm",
+    "semi_axes_a_mm",
+    "semi_axes_b_mm",
+    "angle_rad",
+]
 
 
 def submission_row(filename: str, e: Ellipse, pixel_size_mm: float) -> dict:

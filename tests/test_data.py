@@ -40,6 +40,8 @@ def test_split_groups_subjects_together():
 
     pytest.importorskip("sklearn")
     names = [f"{i:03d}_HC.png" for i in range(40)] + [f"{i:03d}_2HC.png" for i in range(0, 40, 3)]
-    index = pd.DataFrame({"filename": names, "hc_mm": [60 + 7 * (i % 40) for i in range(len(names))]})
+    index = pd.DataFrame(
+        {"filename": names, "hc_mm": [60 + 7 * (i % 40) for i in range(len(names))]}
+    )
     df = make_splits(index, n_folds=5, seed=0)
     check_splits(df)

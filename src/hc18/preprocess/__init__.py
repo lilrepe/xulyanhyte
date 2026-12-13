@@ -39,7 +39,9 @@ def bilateral_clahe(img: np.ndarray, cfg) -> np.ndarray:
     """Edge-preserving bilateral filter then CLAHE."""
     import cv2
 
-    den = cv2.bilateralFilter(img, cfg.bilateral_d, cfg.bilateral_sigma_color, cfg.bilateral_sigma_space)
+    den = cv2.bilateralFilter(
+        img, cfg.bilateral_d, cfg.bilateral_sigma_color, cfg.bilateral_sigma_space
+    )
     return _clahe(den, cfg.clahe_clip, cfg.clahe_tile)
 
 

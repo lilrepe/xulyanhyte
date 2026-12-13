@@ -8,7 +8,7 @@ Mạng phân vùng chuẩn: encoder ResNet-34 học trước trên ImageNet, dec
 | Bài gốc | [U-Net](https://arxiv.org/abs/1505.04597), [ResNet](https://arxiv.org/abs/1512.03385) |
 | Số tham số | 24,4 triệu |
 | Sai số HC đã công bố | 2,35 mm trên 200 ảnh tách từ tập huấn luyện, đầu vào 256×256 ([FETALFusion](../06-fetalfusion/README.md)) |
-| Vai trò trong đề tài | Nền của mô hình đề xuất. **Nhóm chưa huấn luyện** |
+| Vai trò trong đề tài | Nền của mô hình đề xuất. Đã cài trong `src/hc18/dl` (cùng kiến trúc, viết trên torchvision). **Chưa có kết quả 5 fold trên GPU** |
 
 ## 1. Dữ liệu và cách khám phá dữ liệu
 

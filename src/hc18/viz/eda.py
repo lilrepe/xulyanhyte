@@ -43,7 +43,12 @@ TRI_COLORS = {1: "#257de0", 2: "#f47230", 3: "#00b894"}  # colour-blind safe in 
 TRI_NAMES = {1: "Tam cá nguyệt 1", 2: "Tam cá nguyệt 2", 3: "Tam cá nguyệt 3"}
 INK, MUTED, GRID = "#1f2933", "#5f6b7a", "#e3e7ec"
 OFFSETS_MM = np.round(np.arange(-6, 6.01, 0.1), 2)  # along the outward normal, 0 = expert ellipse
-INPUT_SIZES = {"128×128": (128, 128), "256×256": (256, 256), "512×346": (512, 346), "800×540 (gốc)": None}
+INPUT_SIZES = {
+    "128×128": (128, 128),
+    "256×256": (256, 256),
+    "512×346": (512, 346),
+    "800×540 (gốc)": None,
+}
 VISIBLE_CONTRAST = 40  # grey levels between the skull echo and the tissue inside the head
 CONTRASTS = (20, 40, 60)  # sensitivity check of that choice
 ANGLE_BINS = np.arange(0, 91, 15)
@@ -165,12 +170,18 @@ def fig_samples(df: pd.DataFrame):
 
 def fig_hard_cases(df: pd.DataFrame):
     """Per trimester, the two images whose skull echo is visible on the smallest part of the contour."""
-    worst = df.sort_values("visible").groupby("trimester").head(2).sort_values(["trimester", "visible"])
+    worst = (
+        df.sort_values("visible").groupby("trimester").head(2).sort_values(["trimester", "visible"])
+    )
     fig, axes = plt.subplots(2, 3, figsize=(12, 5.9))
     for ax, r in zip(axes.T.ravel(), worst.itertuples(), strict=True):
         ax.imshow(read(r.image_path), cmap="gray", vmin=0, vmax=255)
         outline(ax, ellipse_of(r))
-        ax.set_title(f"{r.filename} (TCN {r.trimester}): thấy rõ {r.visible:.0%} đường viền", fontsize=9.5, color=INK)
+        ax.set_title(
+            f"{r.filename} (TCN {r.trimester}): thấy rõ {r.visible:.0%} đường viền",
+            fontsize=9.5,
+            color=INK,
+        )
         ax.axis("off")
     return fig
 
@@ -184,8 +195,18 @@ def fig_distribution(df: pd.DataFrame):
     style(ax[0], "Phân bố chu vi đầu", "HC tham chiếu (mm)", "số ảnh")
     ax[0].legend(frameon=False, labelcolor=INK)
     for t, g in df.groupby("trimester"):
-        ax[1].scatter(g.hc_mm, g.pixel_size_mm, s=16, color=TRI_COLORS[t], edgecolor="white", lw=0.4, label=TRI_NAMES[t])
-    style(ax[1], "Mức phóng to thay đổi theo từng ảnh", "HC tham chiếu (mm)", "kích thước pixel (mm)")
+        ax[1].scatter(
+            g.hc_mm,
+            g.pixel_size_mm,
+            s=16,
+            color=TRI_COLORS[t],
+            edgecolor="white",
+            lw=0.4,
+            label=TRI_NAMES[t],
+        )
+    style(
+        ax[1], "Mức phóng to thay đổi theo từng ảnh", "HC tham chiếu (mm)", "kích thước pixel (mm)"
+    )
     ax[1].legend(frameon=False, labelcolor=INK)
     return fig
 
@@ -212,7 +233,9 @@ def fig_visibility(df: pd.DataFrame):
     mid = (ANGLE_BINS[:-1] + ANGLE_BINS[1:]) / 2
     for t, g in df.groupby("trimester"):
         y = 100 * np.nanmean(np.stack(g[f"visible_by_angle_{VISIBLE_CONTRAST}"]), axis=0)
-        ax.plot(mid, y, "-o", color=TRI_COLORS[t], lw=2, ms=8, mec="white", mew=1.5, label=TRI_NAMES[t])
+        ax.plot(
+            mid, y, "-o", color=TRI_COLORS[t], lw=2, ms=8, mec="white", mew=1.5, label=TRI_NAMES[t]
+        )
     ax.set(ylim=(0, 100), xlim=(0, 90))
     ax.set_xticks(ANGLE_BINS)
     style(ax, "Xương sọ thấy rõ hay không tùy hướng của nó trong ảnh",
@@ -232,7 +255,12 @@ def fig_fit_floor(df: pd.DataFrame):
         ax.bar_label(bars, [vn(v, ".2f") for v in y], padding=3, color=INK)
     ax.set_xticks(x, list(INPUT_SIZES))
     ax.set_ylim(0, 1.15 * max(df[f"edge|{s}"].abs().mean() for s in INPUT_SIZES))
-    style(ax, "Sai số HC khi phân vùng hoàn hảo", "kích thước ảnh đưa vào mô hình", "sai số tuyệt đối trung bình (mm)")
+    style(
+        ax,
+        "Sai số HC khi phân vùng hoàn hảo",
+        "kích thước ảnh đưa vào mô hình",
+        "sai số tuyệt đối trung bình (mm)",
+    )
     ax.legend(frameon=False, labelcolor=INK)
     return fig
 
@@ -315,18 +343,25 @@ def summary(train: pd.DataFrame, test: pd.DataFrame) -> dict:
 
 def embed(report: Path, fig_dir: Path) -> None:
     """Refresh ``<img data-fig="id" src="...">`` so that the report stays a single file."""
+
     def repl(m: re.Match) -> str:
         data = base64.b64encode((fig_dir / f"{m[1]}.png").read_bytes()).decode()
         return f'<img data-fig="{m[1]}" src="data:image/png;base64,{data}"'
 
     html = report.read_text(encoding="utf-8")
-    report.write_text(re.sub(r'<img data-fig="(\w+)" src="[^"]*"', repl, html), encoding="utf-8", newline="\n")
+    report.write_text(
+        re.sub(r'<img data-fig="(\w+)" src="[^"]*"', repl, html), encoding="utf-8", newline="\n"
+    )
 
 
 def main() -> None:
     root = Path(os.environ.get("HC18_ROOT", "."))
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--raw-dir", type=Path, default=Path(os.environ.get("HC18_DATA_DIR", root / "data")) / "raw")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--raw-dir", type=Path, default=Path(os.environ.get("HC18_DATA_DIR", root / "data")) / "raw"
+    )
     ap.add_argument("--report", type=Path, default=root / "docs/BAO_CAO_EDA_MO_HINH.html")
     ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1))
     args = ap.parse_args()

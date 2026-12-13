@@ -15,6 +15,7 @@ fi
 "${UV[@]}" python install 3.12
 [ -f uv.lock ] || "${UV[@]}" lock
 "${UV[@]}" sync --locked
+mkdir -p requirements
 # Plain-pip lock file for Colab / Kaggle / people without uv.
 "${UV[@]}" export --locked --no-hashes --no-dev --no-emit-project --format requirements-txt \
   -o requirements/lock.txt >/dev/null

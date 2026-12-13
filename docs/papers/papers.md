@@ -207,10 +207,10 @@ Nguồn: [HC18 leaderboard](https://hc18.grand-challenge.org/evaluation/challeng
 
 Quyết định của nhóm (01/12/2026):
 
-- **Model của nhóm:** không deep learning, nằm trong `src/hc18`.
+- **Model của nhóm:** không deep learning, nằm trong `src/hc18`. *(Cập nhật 14/12/2026: giảng viên đã cho dùng học sâu, và pipeline cổ điển cho ADF 16,7 mm trên 5 fold. Model chính của nhóm nay là U-Net ResNet-34 trong `src/hc18/dl`. Các đối thủ dưới đây vẫn giữ nguyên vai trò.)*
 - **Đối thủ:** không giới hạn, chọn các model mạnh nhất có code chạy được.
 - **Giáo viên đồng ý:** *"Nên có so sánh model của em (không dùng DL) với các model SOTA (không có limit)"*.
-- **Chỗ đặt code:** đối thủ chạy trong thư mục riêng **`compare/`**, có môi trường riêng (torch, GPU). `src/hc18` vẫn không có DL; test `test_no_deep_learning_imports_in_src` chỉ quét `src/`.
+- **Chỗ đặt code:** đối thủ chạy trong thư mục riêng **`compare/`**, có môi trường riêng (torch, GPU). Test `test_deep_learning_imports_only_in_hc18_dl` chỉ cho phép import thư viện học sâu trong `src/hc18/dl`.
 
 ### 4.1 Danh sách đối thủ
 
