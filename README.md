@@ -14,7 +14,7 @@ Bài tập lớn môn **ET4500E – Xử lý ảnh y tế**, học kỳ 2026.1.
 ## 2. Ràng buộc
 
 - Được dùng học sâu (giảng viên đã bỏ lệnh cấm, cập nhật 08/12/2026). Các tài liệu viết trước ngày này có thể vẫn ghi quy định cũ.
-- Mô hình chính của nhóm là mô hình học sâu trong `src/hc18/dl`. Pipeline cổ điển trong phần còn lại của `src/hc18` được giữ làm mốc so sánh.
+- Mô hình của nhóm là mô hình học sâu trong `src/hc18/dl`. Phần còn lại của `src/hc18` là mã pipeline cổ điển cũ, không còn dùng trong báo cáo.
 
 ## 3. Dữ liệu
 
@@ -76,14 +76,14 @@ Pipeline cổ điển dùng môi trường uv riêng: [docs/SETUP.md](docs/SETUP
 
 Chỉ số chính là sai số tuyệt đối của chu vi đầu (ADF, tính bằng mm), báo cáo riêng theo từng tam cá nguyệt. Kết quả "out-of-fold" là trung bình trên 999 ảnh train, mỗi ảnh được chấm bằng mô hình chưa thấy fold của nó.
 
-| Phương pháp | Đánh giá | ADF (mm) | Trung vị (mm) | Dice (%) | HD (mm) | Lỗi > 10 mm |
-|---|---|---:|---:|---:|---:|---:|
-| Baseline van den Heuvel et al. 2018 (System C) | test chính thức | 2,8 ± 3,3 | | 97,0 ± 2,8 | 2,0 ± 1,6 | |
-| Pipeline cổ điển của nhóm (LightGBM, Colab 13/12/2026) | 5 fold, 999 ảnh | 16,67 ± 47,08 | 3,99 | 89,0 | 7,50 | 17,9 % |
-| U-Net ResNet-34 của nhóm | 5 fold, 999 ảnh | _chưa chạy_ | | | | |
-| U-Net ResNet-34 của nhóm | test chính thức | _chưa nộp_ | | | | |
+| Phương pháp | Đánh giá | ADF (mm) | Dice (%) | HD (mm) |
+|---|---|---:|---:|---:|
+| Baseline van den Heuvel et al. 2018 (System C) | test chính thức | 2,8 ± 3,3 | 97,0 ± 2,8 | 2,0 ± 1,6 |
+| Hạng 4 bảng xếp hạng HC18 (ensemble EfficientNet-B4/B5) | test chính thức | **1,69 ± 1,60** | **98,14** | **1,14** |
+| U-Net ResNet-34 của nhóm (Colab T4, 14/12/2026) | 5 fold, 999 ảnh | 1,87 ± 1,83 | 97,9 | 1,18 |
+| U-Net ResNet-34 của nhóm | test chính thức | _chưa nộp_ | | |
 
-Pipeline cổ điển sai nhiều nhất ở tam cá nguyệt 3 (ADF 60,2 mm). Đó là lý do nhóm chuyển sang mô hình học sâu. Phân tích kèm hình và các bước đã làm: [docs/KET_QUA_CO_DIEN_VA_DL.html](docs/KET_QUA_CO_DIEN_VA_DL.html).
+Chữ đậm là tốt nhất trong cột. U-Net theo tam cá nguyệt: 1,48 / 1,65 / 3,35 mm; trung vị 1,41 mm; 2 ảnh (0,2 %) sai quá 10 mm. Đánh giá đầy đủ, so sánh và hình: [docs/KET_QUA_DL.html](docs/KET_QUA_DL.html).
 
 ## 8. Thành viên và phân công
 

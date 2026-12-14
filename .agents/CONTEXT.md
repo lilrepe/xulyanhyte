@@ -53,7 +53,7 @@ This is the group assignment (BTL) for course **ET4500E, Medical Image Processin
 The research plan is `docs/HC18_RESEARCH_PLAN.md`, written in Vietnamese. Read it before designing anything. Its key points:
 
 - **Deep learning is allowed (instructor changed the requirement, reported by the user 2026-12-08).** The earlier ban on CNNs, Transformers, Mamba/state-space models and pretrained features no longer applies, including to the group's own model. The research plan and other docs written before this date still state the ban; this file takes precedence.
-- **The group's model is deep learning (user decision 2026-12-14):** the classical pipeline scored ADF 16.67 ± 47.08 mm (median 3.99, failure 17.9 %, T3 60.2 mm) on 5 folds in the user's Colab run of commit `69371e3`. The model drawn in `docs/MO_HINH_DE_XUAT.html` and justified in `docs/BAO_CAO_EDA_MO_HINH.html` section 6 is implemented in `src/hc18/dl`; no full GPU result yet. The classical pipeline stays as a baseline.
+- **The group's model is deep learning (user decision 2026-12-14):** the classical pipeline scored ADF 16.67 ± 47.08 mm (median 3.99, failure 17.9 %, T3 60.2 mm) on 5 folds in the user's Colab run of commit `69371e3`. The model drawn in `docs/MO_HINH_DE_XUAT.html` and justified in `docs/BAO_CAO_EDA_MO_HINH.html` section 6 is implemented in `src/hc18/dl`. Its 5-fold result (Colab T4, 2026-12-14, default config): ADF 1.87 ± 1.83 mm (CI95 1.75–1.99), T1/T2/T3 1.48/1.65/3.35, 2 images > 10 mm; test CSV made, not submitted. The classical pipeline stays as a baseline.
 - **Comparison models:** shortlist in `docs/papers/papers.md` section 4.0, one page per model in `docs/papers/<model>/` (fine-tuned DINOv2 via fetalseg, nnU-Net v2). None is downloaded or run, and the planned `compare/` folder does not exist. Do not score UltraSam or SonoBase weights on our folds: they were trained on HC18 images. Any model, in either place, must use the same `configs/splits/folds_v1.csv` folds and the same `hc18.eval` metrics.
 - **Baseline to beat:** van den Heuvel et al., PLoS ONE 2018 (System C): Haar features → Random Forest → Hough (head centre) → dynamic programming in polar coordinates → ellipse fit. On the 335 test images it scores ADF 2.8 ± 3.3 mm, HD 2.0 ± 1.6 mm and Dice 97.0 ± 2.8%. Most of its error comes from trimester-1 cases and a few gross failures.
 - **SOTA on the official HC18 test set** (leaderboard read 2026-12-09, `docs/papers/papers.md` section 3.5): 1.69 ± 1.60 mm, apart from three unexplained 0.74–0.81 mm entries by one account. Published papers: 1.75–1.97 mm. Do not claim "beats SOTA" unless the opponent, dataset and protocol have been verified as equivalent.
@@ -211,3 +211,23 @@ User decision: no training on this laptop, and no local runs of the Colab notebo
 
 Added `docs/KET_QUA_CO_DIEN_VA_DL.html`: classical 5-fold result with 3 figures from the user's Colab run, the switch to DL, what was built, checks run. It was built once by a throwaway script, so edit the HTML directly. Linked from README section 7.
 
+### 2026-12-14 15:30 — Opus 5.5 low — status
+
+The user ran the notebook on Colab (T4, default config, ~20 min per fold) and shared the Drive folders `dl_reports` and `dl_runs` by link. U-Net ResNet-34, 5-fold OOF on 999 images:
+- ADF 1.87 ± 1.83 mm (CI95 1.75–1.99), median 1.41, DF +0.09 ± 2.61, Dice 97.9 %, HD 1.18.
+- T1/T2/T3 1.48/1.65/3.35 mm. 2 images > 10 mm. RANSAC used on 5 images.
+- The worst case, `022_2HC` (+22.4 mm), was not flagged: its region Dice is 0.984.
+- Test CSV (335 rows) is on the user's Drive, not submitted yet.
+
+`docs/KET_QUA_CO_DIEN_VA_DL.html` now leads with this result and compares it with the baseline, the leaderboard and fetalseg (sections 1–3; the classical part moved to section 4). README section 7 is filled in. Not committed.
+
+Open (user): submit the test CSV; next experiment H (EfficientNet-B4, larger input for T3).
+
+
+### 2026-12-14 15:45 — Opus 5.5 low — status
+
+User request: the report shows the DL model only. Renamed `docs/KET_QUA_CO_DIEN_VA_DL.html` to `docs/KET_QUA_DL.html` and removed everything about the classical pipeline (its results, the switch decision, the stopped laptop run). Sections: 1 result, 2 comparison with baseline and leaderboard, 3 weaknesses, 4 how to rerun, 5 code checks, 6 next steps. README link updated. Not committed.
+
+### 2026-12-14 16:00 — Opus 5.5 low — status
+
+User requests: in `docs/KET_QUA_DL.html` the comparison tables bold the best value in each column, whoever it belongs to (lowest ADF and HD, highest Dice, DF closest to 0); the group's row is marked only by its blue background. README section 7 no longer shows the classical result and uses the same bold rule. Committed and pushed to `main`.
