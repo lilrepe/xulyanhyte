@@ -1,0 +1,9 @@
+# E6: baseline + ultrasound augmentation: acoustic shadows, speckle, wider rotation.
+extends: unet_r34.yaml
+run_name: unet_r34_usaug
+augment:
+  rotate_deg: 30
+  speckle_std: 0.1
+  shadow_p: 0.3
+predict:
+  uncertainty: true

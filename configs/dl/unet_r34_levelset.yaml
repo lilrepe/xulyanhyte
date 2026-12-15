@@ -1,0 +1,9 @@
+# E4: baseline + 2nd output channel regressing a smooth signed level function of the ellipse.
+extends: unet_r34.yaml
+run_name: unet_r34_levelset
+model:
+  aux_levelset: true
+loss:
+  levelset_weight: 0.5
+predict:
+  uncertainty: true

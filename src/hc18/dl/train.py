@@ -27,6 +27,7 @@ import torch.nn.functional as F
 from hc18.dl.augment import augment
 from hc18.dl.config import Cfg
 from hc18.dl.data import Cached, to_original
+from hc18.dl.losses import ramanujan, soft_moments, total_loss
 from hc18.dl.measure import hc_mm, measure
 from hc18.dl.model import build_model
 from hc18.eval.metrics import image_metrics
@@ -73,42 +74,69 @@ def fold_indices(data: Cached, splits: pd.DataFrame, fold: int) -> tuple[np.ndar
     return np.flatnonzero(fold_of != fold), np.flatnonzero(fold_of == fold)
 
 
-def bce_dice_loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    bce = F.binary_cross_entropy_with_logits(logits, target)
-    p = torch.sigmoid(logits)
-    inter = (p * target).sum(dim=(1, 2, 3))
-    soft_dice = (2 * inter + 1) / (p.sum(dim=(1, 2, 3)) + target.sum(dim=(1, 2, 3)) + 1)
-    return bce + (1 - soft_dice).mean()
-
-
 def _batch(arr: torch.Tensor, idx: np.ndarray, dev: torch.device) -> torch.Tensor:
     return arr[torch.from_numpy(idx)].to(dev, non_blocking=True).float().div_(255).unsqueeze(1)
 
 
+def _shift(x: torch.Tensor, d: int) -> torch.Tensor:
+    """Move the content d pixels right and down (zeros come in at the top and left)."""
+    return F.pad(x, (d, 0, d, 0))[..., : x.shape[-2], : x.shape[-1]]
+
+
+def _unshift(x: torch.Tensor, d: int) -> torch.Tensor:
+    return F.pad(x, (0, d, 0, d))[..., d:, d:]
+
+
+def member_hc_px(prob: torch.Tensor, threshold: float) -> torch.Tensor:
+    """(B,) HC in network pixels of each thresholded map (moments, no region cleaning)."""
+    return ramanujan(*soft_moments((prob >= threshold).float()).axes())
+
+
 @torch.no_grad()
 def predict_net(models: list[torch.nn.Module], images: torch.Tensor, idx: np.ndarray,
-                dev: torch.device, tta: bool, batch_size: int = 8):  # fmt: skip
-    """Yield (indices, probabilities (B, H, W) on ``dev``), averaged over models and flips."""
+                dev: torch.device, tta: bool, batch_size: int = 8,
+                mm: np.ndarray | None = None, unc_shifts: list[int] | None = None,
+                threshold: float = 0.5):  # fmt: skip
+    """Yield (indices, probabilities (B, H, W) on ``dev``, member HC (B, K) or None).
+
+    The probability is averaged over models and, with ``tta``, horizontal flips. With
+    ``unc_shifts`` (a list, possibly empty) the HC of every member (each model and flip, plus
+    each model on inputs shifted by the listed pixels) is also returned, for the uncertainty:
+    the shifted members are not part of the average, so they do not change the prediction.
+    ``mm`` (N,) mm per network pixel is passed to models that use it (``model.film_ps``)."""
     amp = dev.type == "cuda"
     for start in range(0, len(idx), batch_size):
         part = idx[start : start + batch_size]
         x = _batch(images, part, dev)
+        scale = None if mm is None else torch.as_tensor(mm[part], device=dev, dtype=torch.float32)
         prob = torch.zeros_like(x)
+        members = []
         n = 0
         for m in models:
-            with torch.autocast(device_type=dev.type, enabled=amp):
-                prob += torch.sigmoid(m(x).float())
+            views = [(x, False), (x.flip(-1), True)] if tta else [(x, False)]
+            for xv, flipped in views:
+                with torch.autocast(device_type=dev.type, enabled=amp):
+                    p = torch.sigmoid(m(xv, scale)[:, :1].float())
+                p = p.flip(-1) if flipped else p
+                prob += p
                 n += 1
-                if tta:
-                    prob += torch.sigmoid(m(x.flip(-1)).float()).flip(-1)
-                    n += 1
-        yield part, (prob / n)[:, 0]
+                if unc_shifts is not None:
+                    members.append(p)
+            for d in unc_shifts or []:
+                if d > 0:
+                    with torch.autocast(device_type=dev.type, enabled=amp):
+                        p = torch.sigmoid(m(_shift(x, d), scale)[:, :1].float())
+                    members.append(_unshift(p, d))
+        hc_members = None
+        if unc_shifts is not None:
+            hc_members = torch.stack([member_hc_px(p, threshold) for p in members], dim=1)
+        yield part, (prob / n)[:, 0], hc_members
 
 
-def val_dice(model, images, masks, idx, dev, threshold: float) -> float:
+def val_dice(model, images, masks, idx, dev, threshold: float, mm=None) -> float:
     model.eval()
     scores = []
-    for part, prob in predict_net([model], images, idx, dev, tta=False):
+    for part, prob, _ in predict_net([model], images, idx, dev, tta=False, mm=mm):
         gt = _batch(masks, part, dev)[:, 0] >= 0.5
         pred = prob >= threshold
         inter = (pred & gt).sum(dim=(1, 2)).float()
@@ -127,6 +155,10 @@ def train_fold(cfg, run_dir: Path, fold: int, data: Cached, splits: pd.DataFrame
     tc = cfg.train
     tr, va = fold_indices(data, splits, fold)
     images, masks = torch.from_numpy(data.images), torch.from_numpy(data.masks)
+    mm_net = data.mm_per_network_px()
+    mm_net_t = torch.from_numpy(mm_net).to(dev)
+    mm_ref = float(mm_net[tr].mean())
+    loss_cfg = getattr(cfg, "loss", None)
     if dev.type == "cuda":
         images, masks = images.pin_memory(), masks.pin_memory()
         torch.backends.cudnn.benchmark = True
@@ -167,13 +199,17 @@ def train_fold(cfg, run_dir: Path, fold: int, data: Cached, splits: pd.DataFrame
         rng = np.random.default_rng([cfg.seed, fold, epoch])
         gen.manual_seed(int(rng.integers(2**31)))
         perm = rng.permutation(tr)
-        losses = []
+        losses, parts_sum = [], {}
         for i in range(steps):
             idx = perm[i * bs : (i + 1) * bs]
-            x, y = augment(_batch(images, idx, dev), _batch(masks, idx, dev), cfg.augment, gen)
+            x, y, zoom = augment(_batch(images, idx, dev), _batch(masks, idx, dev), cfg.augment,
+                                 gen, return_zoom=True)  # fmt: skip
+            mm = mm_net_t[torch.from_numpy(idx).to(dev)] / zoom  # mm per pixel after the zoom
             with torch.autocast(device_type=dev.type, enabled=amp):
-                logits = model(x)
-            loss = bce_dice_loss(logits.float(), y)
+                out_net = model(x, mm)
+            loss, parts = total_loss(out_net.float(), y, mm, loss_cfg, epoch, mm_ref)
+            for k, v in parts.items():
+                parts_sum[k] = parts_sum.get(k, 0.0) + v
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.step(opt)
@@ -182,9 +218,12 @@ def train_fold(cfg, run_dir: Path, fold: int, data: Cached, splits: pd.DataFrame
             losses.append(loss.item())
         row = {"epoch": epoch + 1, "loss": float(np.mean(losses)),
                "lr": opt.param_groups[0]["lr"], "seconds": time.time() - t0}  # fmt: skip
+        if len(parts_sum) > 1:  # loss terms beyond the base BCE + Dice
+            row.update({f"loss_{k}": v / steps for k, v in parts_sum.items()})
         last = epoch + 1 == tc.epochs
         if (epoch + 1) % tc.val_every == 0 or last:
-            row["val_dice"] = val_dice(model, images, masks, va, dev, cfg.predict.threshold)
+            row["val_dice"] = val_dice(model, images, masks, va, dev, cfg.predict.threshold,
+                                       mm_net)  # fmt: skip
         history.append(row)
         log.info("fold %d epoch %3d/%d  %s", fold, epoch + 1, tc.epochs,
                  "  ".join(f"{k} {v:.4g}" for k, v in row.items() if k != "epoch"))  # fmt: skip
@@ -211,15 +250,26 @@ def load_models(cfg, run_dir: Path, folds: list[int], dev: torch.device) -> list
 
 
 def measure_rows(cfg, data: Cached, models, idx: np.ndarray, dev: torch.device):
-    """Yield (i, Measurement, seconds) for the images ``idx`` of ``data``."""
+    """Yield (i, Measurement, seconds, uncertainty columns) for the images ``idx``."""
+    pc = cfg.predict
+    shifts = (
+        list(getattr(pc, "uncertainty_shifts", [])) if getattr(pc, "uncertainty", False) else None
+    )
+    mm_net = data.mm_per_network_px()
     t0 = time.time()
-    for part, prob in predict_net(models, torch.from_numpy(data.images), idx, dev,
-                                  tta=bool(cfg.predict.tta_hflip)):  # fmt: skip
+    for part, prob, hc_members in predict_net(models, torch.from_numpy(data.images), idx, dev,
+                                              tta=bool(pc.tta_hflip), mm=mm_net,
+                                              unc_shifts=shifts, threshold=pc.threshold):  # fmt: skip
         per = (time.time() - t0) / len(part)
         for j, i in enumerate(part):
             p = to_original(prob[j], data.letterbox(i)).cpu().numpy()
-            m = measure(p, float(data.pixel_size[i]), cfg.measure, cfg.predict.threshold)
-            yield i, m, per
+            m = measure(p, float(data.pixel_size[i]), cfg.measure, pc.threshold)
+            unc = {}
+            if hc_members is not None:
+                hcs = hc_members[j].cpu().numpy() * mm_net[i]
+                unc = {"hc_std_mm": float(hcs.std()), "hc_range_mm": float(np.ptp(hcs)),
+                       "n_members": len(hcs)}  # fmt: skip
+            yield i, m, per, unc
         t0 = time.time()
 
 
@@ -231,7 +281,7 @@ def evaluate_fold(cfg, run_dir: Path, fold: int, data: Cached, splits: pd.DataFr
     _, va = fold_indices(data, splits, fold)
     models = load_models(cfg, run_dir, [fold], dev)
     rows = []
-    for i, m, sec in measure_rows(cfg, data, models, va, dev):
+    for i, m, sec, unc in measure_rows(cfg, data, models, va, dev):
         h, w = (int(v) for v in data.shapes[i])
         px = float(data.pixel_size[i])
         gt = Ellipse(*(float(v) for v in data.gt[i]))
@@ -241,7 +291,7 @@ def evaluate_fold(cfg, run_dir: Path, fold: int, data: Cached, splits: pd.DataFr
             "failed_checks": "+".join(m.failed_checks), "region_dice": m.region_dice,
             "pred_cx": e.cx, "pred_cy": e.cy, "pred_a": e.a, "pred_b": e.b, "pred_theta": e.theta,
             **image_metrics(e, gt, (h, w), px, float(data.hc_mm[i]), cfg.failure_mm),
-            "runtime_s": sec,
+            "runtime_s": sec, **unc,
         })  # fmt: skip
     write_csv_atomic(pd.DataFrame(rows), path)
     log.info(
@@ -255,12 +305,12 @@ def predict_test(cfg, run_dir: Path, folds: list[int], data: Cached, out_csv: Pa
     dev = device()
     models = load_models(cfg, run_dir, folds, dev)
     rows, details = [], []
-    for i, m, _ in measure_rows(cfg, data, models, np.arange(len(data.filenames)), dev):
+    for i, m, _, unc in measure_rows(cfg, data, models, np.arange(len(data.filenames)), dev):
         px = float(data.pixel_size[i])
         rows.append(submission_row(str(data.filenames[i]), m.ellipse, px))
         details.append({"filename": data.filenames[i], "method": m.method, "review": m.review,
                         "failed_checks": "+".join(m.failed_checks),
-                        "hc_mm": hc_mm(m.ellipse, px)})  # fmt: skip
+                        "hc_mm": hc_mm(m.ellipse, px), **unc})  # fmt: skip
     sub = pd.DataFrame(rows, columns=COLUMNS).sort_values("filename")
     write_csv_atomic(sub, out_csv)
     write_csv_atomic(pd.DataFrame(details), out_csv.with_name(out_csv.stem + "_details.csv"))

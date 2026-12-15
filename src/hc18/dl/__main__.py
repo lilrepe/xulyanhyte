@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 import pandas as pd
 
@@ -26,7 +27,9 @@ def main(argv: list[str] | None = None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
     ap.add_argument("command", choices=["train", "report", "test", "all"])
     ap.add_argument("overrides", nargs="*", help="config overrides, e.g. train.epochs=40")
-    ap.add_argument("--config", default=None, help=f"YAML config (default {DEFAULT_CONFIG})")
+    ap.add_argument("--config", default=None,
+                    help=f"YAML file, or the name of one in configs/dl/ such as unet_r34_psw "
+                         f"(default {DEFAULT_CONFIG})")  # fmt: skip
     ap.add_argument("--folds", default="0,1,2,3,4", help="comma-separated, e.g. 0,1")
     ap.add_argument(
         "--limit", type=int, default=None, help="use only the first N images (smoke test)"
@@ -43,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     from hc18.dl.train import Budget, BudgetExceeded, evaluate_fold, predict_test, train_fold
 
     paths = DLPaths.from_env()
-    cfg = load_config(args.config or paths.root / DEFAULT_CONFIG, args.overrides)
+    cfg = load_config(resolve_config(args.config, paths.root), args.overrides)
     run_dir = paths.runs / cfg.run_name
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.yaml").write_text(_dump(cfg), encoding="utf-8")
@@ -76,6 +79,20 @@ def main(argv: list[str] | None = None) -> int:
         log.warning("time budget reached: run the same command again to continue")
         return EXIT_BUDGET
     return 0
+
+
+def resolve_config(name: str | None, root: Path) -> Path:
+    """None -> the default config; a bare name -> configs/dl/<name>.yaml; else a path."""
+    if not name:
+        return root / DEFAULT_CONFIG
+    p = Path(name)
+    if p.suffix not in (".yaml", ".yml"):
+        p = root / "configs" / "dl" / f"{name}.yaml"
+    elif not p.is_absolute() and not p.exists():
+        p = root / p
+    if not p.exists():
+        raise FileNotFoundError(f"config not found: {p}")
+    return p
 
 
 def _dump(cfg) -> str:

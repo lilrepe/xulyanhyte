@@ -29,7 +29,7 @@ Python package `src/hc18`. Two models share `data/`, `eval/`, `geometry/` and th
 
 Bash scripts in `scripts/` are the entrypoints; each sources `scripts/_env.sh`, which keeps all caches in `.cache/` next to the repo (the laptop's C: drive is nearly full), puts `src/` on `PYTHONPATH` and picks `.venv` python (or `$HC18_PY`).
 
-- DL model: `bash scripts/dl.sh all` (5-fold CV + report + test CSV; `train --folds 0,1`, `report`, `test`; overrides like `train.epochs=40 run_name=x`), check in ~2 min on CPU: `bash scripts/dl_smoke.sh`. Checkpoints in `models/dl/<run>/fold<k>/`, results in `reports/`. Re-running resumes.
+- DL model: `bash scripts/dl.sh all` (5-fold CV + report + test CSV; `train --folds 0,1`, `report`, `test`; overrides like `train.epochs=40 run_name=x`), check in ~2 min on CPU: `bash scripts/dl_smoke.sh`. Experiments: `--config <name>` picks `configs/dl/<name>.yaml`; those files use `extends: unet_r34.yaml` and list only what they change (unknown keys are rejected), and `run_name` must equal the file name (tested). New options go into `unet_r34.yaml` switched off, so the baseline stays reproducible. Checkpoints in `models/dl/<run>/fold<k>/`, results in `reports/`. Re-running resumes.
 - Colab notebook `notebooks/hc18_dl_colab.ipynb` is generated: after changing `src/hc18/dl`, `configs/dl` or `configs/splits`, run `bash scripts/build_colab_notebook.sh` (the repo is private, so the notebook embeds the code). Never edit the notebook by hand. Runbook: `docs/CLOUD_RUNBOOK.md`.
 - Classical setup: `bash scripts/setup_env.sh` (needs uv), then `bash scripts/download_data.sh`
 - Lint + tests: `bash scripts/lint_test.sh` (single test: `bash scripts/lint_test.sh tests/test_geometry.py::test_ransac_ignores_30_percent_outliers`)
@@ -231,3 +231,19 @@ User request: the report shows the DL model only. Renamed `docs/KET_QUA_CO_DIEN_
 ### 2026-12-14 16:00 — Opus 5.5 low — status
 
 User requests: in `docs/KET_QUA_DL.html` the comparison tables bold the best value in each column, whoever it belongs to (lowest ADF and HD, highest Dice, DF closest to 0); the group's row is marked only by its blue background. README section 7 no longer shows the classical result and uses the same bold rule. Committed and pushed to `main`.
+
+### 2026-12-14 19:30 — Opus 5.5 low — status
+
+User request: write the improvement proposals in detail and implement them for both pipelines (Colab notebook and `scripts/dl.sh`), committed to `main`.
+
+Added `docs/DE_XUAT_CAI_TIEN.md` (Vietnamese, Mermaid diagrams): why each idea fits HC18, how it is built, how to run and compare, what is not built and why, and the XAI answer (not needed for accuracy; uncertainty only, which does not change the measurement).
+
+Code (all options off in `configs/dl/unet_r34.yaml`, so the baseline result is unchanged):
+- `src/hc18/dl/losses.py` (new): per-image BCE + Dice, `loss.ps_weight` (weight by mm per network pixel), `loss.hc_weight` (HC from soft moments, the same fit as `measure.py`), `loss.ellipse_weight` (render the moment ellipse, Dice with the target), `loss.levelset_weight`.
+- `model.py`: `aux_levelset`, `coordconv`, `film_ps` (identity at init). `augment.py`: `shadow_p`, `speckle_std`, `return_zoom`. `train.py`: mm per pixel after the zoom, extra loss columns in `history.csv`, `predict.uncertainty` (HC spread over flip and shifted members; shifted members are not averaged). `report.py`: Spearman, AUROC for errors > 5 mm, ADF at 90/80 % coverage, `uncertainty.png`. `config.py`: `extends:`. `__main__.py`: `--config <name>`.
+- 7 configs `configs/dl/unet_r34_{psw,hcloss,ellipse,levelset,film,usaug,full}.yaml`. Notebook rebuilt, new `CONFIG_NAME` variable.
+
+Checked in a cloud container (not the laptop): ruff clean; 35 tests pass, 2 skipped (no HC18 data, no scikit-learn), 12 new; every config ran 2 epochs end to end on 12 synthetic images (train, OOF, uncertainty, report); notebook cells parse and the embedded code loads every config. Not run: training on HC18, `dl_smoke.sh` with real data.
+
+Open (user): run E1–E6 on Colab (`CONFIG_NAME`), fill the table in `docs/DE_XUAT_CAI_TIEN.md` section 8.3, then keep what helps in `unet_r34_full.yaml`.
+

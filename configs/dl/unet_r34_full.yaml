@@ -1,0 +1,19 @@
+# E7: every option together. Keep only the ones that helped alone (E1-E6) before using this
+# as the final model; this file is the starting point of that combination.
+extends: unet_r34.yaml
+run_name: unet_r34_full
+model:
+  aux_levelset: true
+  coordconv: true
+  film_ps: true
+loss:
+  ps_weight: true
+  hc_weight: 0.1
+  ellipse_weight: 0.5
+  levelset_weight: 0.5
+augment:
+  rotate_deg: 30
+  speckle_std: 0.1
+  shadow_p: 0.3
+predict:
+  uncertainty: true

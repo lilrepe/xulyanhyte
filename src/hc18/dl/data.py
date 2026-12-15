@@ -76,6 +76,14 @@ class Cached:
         h, w = (int(v) for v in self.shapes[i])
         return letterbox(h, w, self.images.shape[1], self.images.shape[2])
 
+    def mm_per_network_px(self) -> np.ndarray:
+        """(N,) mm per pixel of the network input: pixel size times the letterbox shrink."""
+        out = np.empty(len(self.filenames), np.float32)
+        for i in range(len(out)):
+            lb = self.letterbox(i)
+            out[i] = float(self.pixel_size[i]) * lb.h / lb.nh
+        return out
+
 
 def load_cached(raw_dir: Path, cache_dir: Path, split: str, out_h: int, out_w: int,
                 limit: int | None = None) -> Cached:  # fmt: skip

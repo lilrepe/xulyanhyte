@@ -71,6 +71,24 @@ Notebook chứa sẵn mã của repo (sinh bằng `bash scripts/build_colab_note
 `training_set_pixel_size_and_HC.csv`, `test_set.zip`, `test_set_pixel_size.csv`). Thiếu file nào,
 notebook tự tải từ [Zenodo](https://zenodo.org/records/1327317) và kiểm tra md5.
 
+**Thí nghiệm cải tiến** (`docs/DE_XUAT_CAI_TIEN.md`): đổi `CONFIG_NAME` ở ô 1. Mỗi tên là một
+file trong `configs/dl/`, kết quả nằm trong thư mục riêng cùng tên nên không ghi đè baseline.
+
+| `CONFIG_NAME` | Thêm gì so với baseline `unet_r34` |
+|---|---|
+| `unet_r34_psw` | E1: loss có trọng số theo mm/pixel |
+| `unet_r34_hcloss` | E2: E1 + loss HC khả vi (moment mềm) |
+| `unet_r34_ellipse` | E3: E2 + loss render elip rồi so với nhãn |
+| `unet_r34_levelset` | E4: kênh phụ hồi quy hàm mức có dấu của elip |
+| `unet_r34_film` | E5: CoordConv + FiLM theo pixel size |
+| `unet_r34_usaug` | E6: augmentation siêu âm (bóng âm, speckle, xoay rộng hơn) |
+| `unet_r34_full` | E7: tất cả cùng lúc |
+
+Các thí nghiệm E1–E7 bật thêm đo độ bất định (`predict.uncertainty`), không làm đổi kết quả đo.
+Muốn có độ bất định cho run baseline đã train: xóa `dl_runs/unet_r34/fold*/oof.csv` trên Drive,
+đặt `OVERRIDES = ["predict.uncertainty=true"]`, `TASK = "train"` rồi Run all (fold đã train được bỏ qua,
+chỉ chạy lại phần đánh giá).
+
 **Bị ngắt giữa chừng?** Checkpoint mỗi epoch được ghi vào **My Drive → HC18 → dl_runs**.
 Mở lại notebook (kể cả tài khoản khác, miễn là cùng thư mục Drive), giữ nguyên cấu hình và
 **Run all**: fold đã xong được bỏ qua, fold dở dang chạy tiếp từ epoch cuối đã lưu.
@@ -84,7 +102,8 @@ from pathlib import Path
 DRIVE_PROJECT = Path("/content/drive/MyDrive/HC18")
 TASK = "all"  # all | train | report | test
 FOLDS = "0,1,2,3,4"  # ví dụ "0,1" để chia việc cho nhiều phiên/tài khoản
-RUN_NAME = "unet_r34"  # đổi tên khi đổi cấu hình, để không ghi đè kết quả cũ
+CONFIG_NAME = "unet_r34"  # baseline; thí nghiệm: unet_r34_psw, unet_r34_hcloss, ... (bảng ở trên)
+RUN_NAME = ""  # để trống = trùng CONFIG_NAME; đổi tên khi thêm OVERRIDES để không ghi đè kết quả cũ
 OVERRIDES = []  # ví dụ ["train.epochs=40", "input.width=384", "input.height=256"]
 TIME_BUDGET_MIN = 0  # >0: dừng êm sau N phút (checkpoint đã lưu), chạy lại để tiếp tục
 DOWNLOAD_MISSING = True
@@ -92,6 +111,7 @@ ALLOW_CPU = False  # True chỉ để thử: trên CPU một fold mất nhiều 
 
 if TASK not in {"all", "train", "report", "test"}:
     raise ValueError("TASK phải là all, train, report hoặc test")
+RUN_NAME = RUN_NAME or CONFIG_NAME
 """
 
 GPU = """
@@ -224,7 +244,9 @@ env = {
     "HC18_REPORTS_DIR": str(REPORTS_DIR),
     "TORCH_HOME": str(WORK_ROOT / "torch"),
 }
-cmd = [sys.executable, "-m", "hc18.dl", TASK, "--folds", FOLDS,
+if not (CODE_DIR / "configs" / "dl" / f"{CONFIG_NAME}.yaml").exists():
+    raise FileNotFoundError(f"Không có configs/dl/{CONFIG_NAME}.yaml trong mã đã nhúng.")
+cmd = [sys.executable, "-m", "hc18.dl", TASK, "--config", CONFIG_NAME, "--folds", FOLDS,
        "--time-budget-min", str(TIME_BUDGET_MIN), f"run_name={RUN_NAME}", *OVERRIDES]
 print("$", " ".join(cmd[1:]), flush=True)
 proc = subprocess.Popen(cmd, cwd=CODE_DIR, env=env, stdout=subprocess.PIPE,
@@ -250,6 +272,10 @@ if summary.exists():
     print(f"{s['n']} ảnh, fold {s['folds']}: ADF {s['adf_mean']:.2f} ± {s['adf_std']:.2f} mm, "
           f"trung vị {s['adf_median']:.2f} mm, Dice {s['dice_mean']:.4f}, "
           f"lỗi > 10 mm {100 * s['failure_rate']:.1f} %")
+    if "unc_spearman" in s:
+        print(f"Độ bất định: Spearman {s['unc_spearman']:+.2f}, AUROC lỗi > 5 mm "
+              f"{s['unc_auroc_gt5mm']:.2f}, ADF khi giữ 90 % ảnh chắc nhất "
+              f"{s['adf_at_coverage_90']:.2f} mm")
     for png in sorted((REPORTS_DIR / "figures" / RUN_NAME).glob("*.png")):
         print(png.name)
         display(Image(filename=str(png), width=850))

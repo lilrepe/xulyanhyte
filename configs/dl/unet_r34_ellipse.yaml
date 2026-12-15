@@ -1,0 +1,9 @@
+# E3: E2 + render-and-compare ellipse loss (the moment ellipse of the prediction vs the target).
+extends: unet_r34.yaml
+run_name: unet_r34_ellipse
+loss:
+  ps_weight: true
+  hc_weight: 0.1
+  ellipse_weight: 0.5
+predict:
+  uncertainty: true

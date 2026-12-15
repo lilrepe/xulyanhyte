@@ -35,6 +35,7 @@ Mô hình của nhóm gồm các bước:
 - Sơ đồ và kích thước từng bước: [docs/MO_HINH_DE_XUAT.html](docs/MO_HINH_DE_XUAT.html).
 - Lý do chọn và EDA: [docs/BAO_CAO_EDA_MO_HINH.html](docs/BAO_CAO_EDA_MO_HINH.html).
 - Mã: `src/hc18/dl/`. Cấu hình: `configs/dl/unet_r34.yaml`.
+- **Đề xuất cải tiến** (loss theo mm, loss HC khả vi, render elip, hàm mức, FiLM theo pixel size, augmentation siêu âm, độ bất định): [docs/DE_XUAT_CAI_TIEN.md](docs/DE_XUAT_CAI_TIEN.md). Mỗi đề xuất là một config `configs/dl/unet_r34_*.yaml`, mặc định tắt trong baseline; chưa có kết quả train.
 
 Pipeline cổ điển (đặc trưng pixel → LightGBM → Hough → quy hoạch động → fit ellipse) vẫn nằm trong `src/hc18` và chạy được bằng `scripts/run_experiment.sh`. Chi tiết: [docs/HC18_RESEARCH_PLAN.md](docs/HC18_RESEARCH_PLAN.md), [docs/PIPELINE.html](docs/PIPELINE.html).
 
@@ -66,7 +67,10 @@ pip install -r requirements/dl.txt
 bash scripts/download_data.sh        # HC18 từ Zenodo vào data/raw, có kiểm tra md5
 bash scripts/dl_smoke.sh             # chạy thử 2 phút, kể cả trên CPU
 bash scripts/dl.sh all               # train 5 fold + báo cáo + file nộp test
+bash scripts/dl.sh all --config unet_r34_psw   # một thí nghiệm cải tiến (docs/DE_XUAT_CAI_TIEN.md)
 ```
+
+Trên Colab, chọn thí nghiệm bằng biến `CONFIG_NAME` ở ô 1 của notebook.
 
 Kết quả nằm ở `reports/tables/unet_r34_summary.json`, `reports/figures/unet_r34/` và `reports/submissions/unet_r34_test.csv`. Checkpoint nằm ở `models/dl/unet_r34/`. Chạy lại cùng lệnh thì phần đã xong được bỏ qua. Chỉ gửi lại thư mục `models/dl/unet_r34/` (khoảng 0,5 GB) và `reports/`.
 

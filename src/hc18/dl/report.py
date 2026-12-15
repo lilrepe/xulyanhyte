@@ -33,12 +33,45 @@ def collect(run_dir: Path, splits: pd.DataFrame) -> pd.DataFrame:
     return df.merge(splits[["filename", "group", "trimester"]], on="filename", how="left")
 
 
+def auroc(score: np.ndarray, positive: np.ndarray) -> float:
+    """Area under the ROC curve of ``score`` for ``positive`` (Mann-Whitney, ties averaged)."""
+    pos, neg = int(positive.sum()), int((~positive).sum())
+    if pos == 0 or neg == 0:
+        return float("nan")
+    ranks = pd.Series(score).rank().to_numpy()
+    return float((ranks[positive].sum() - pos * (pos + 1) / 2) / (pos * neg))
+
+
+def risk_coverage(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Keep the images with the lowest hc_std_mm first: (coverage, ADF of the kept images)."""
+    adf = df.sort_values("hc_std_mm").adf_mm.to_numpy()
+    k = np.arange(1, len(adf) + 1)
+    return k / len(adf), np.cumsum(adf) / k
+
+
+def uncertainty_summary(df: pd.DataFrame, bad_mm: float = 5.0) -> dict:
+    """Is the uncertainty useful? Correlation with the error, AUROC for errors > bad_mm, and the
+    ADF left when the most uncertain 10 / 20 % are sent to a sonographer."""
+    if "hc_std_mm" not in df or df.hc_std_mm.isna().all():
+        return {}
+    d = df.dropna(subset=["hc_std_mm"])
+    cov, risk = risk_coverage(d)
+    at = {c: float(risk[max(0, int(np.ceil(c * len(d))) - 1)]) for c in (0.8, 0.9)}
+    constant = d.hc_std_mm.nunique() < 2 or d.adf_mm.nunique() < 2
+    rho = float("nan") if constant else float(d.hc_std_mm.corr(d.adf_mm, method="spearman"))
+    return {"unc_spearman": rho,
+            f"unc_auroc_gt{bad_mm:g}mm": auroc(d.hc_std_mm.to_numpy(), (d.adf_mm > bad_mm).to_numpy()),
+            "adf_at_coverage_90": at[0.9], "adf_at_coverage_80": at[0.8],
+            "unc_hc_std_median_mm": float(d.hc_std_mm.median())}  # fmt: skip
+
+
 def summary_of(df: pd.DataFrame) -> dict:
     s = summarize(df)
     lo, hi = bootstrap_ci(df.adf_mm.to_numpy(), df.group.astype(str).to_numpy())
     s.update(adf_ci95_low=lo, adf_ci95_high=hi, folds=sorted(df.fold.unique().tolist()),
              review_rate=float(df.review.mean()),
              methods=df.method.value_counts().to_dict())  # fmt: skip
+    s.update(uncertainty_summary(df))
     return s
 
 
@@ -80,6 +113,10 @@ def format_summary(s: dict) -> str:
         if f"t{t}_n" in s:
             lines.append(f"  Tam cá nguyệt {t}: n={s[f't{t}_n']:<4} ADF {s[f't{t}_adf_mean']:.2f}"
                          f" ± {s[f't{t}_adf_std']:.2f} mm")  # fmt: skip
+    if "unc_spearman" in s:
+        lines.append(f"Độ bất định: Spearman với |sai số| {s['unc_spearman']:+.2f}, AUROC phát hiện "
+                     f"lỗi > 5 mm {s['unc_auroc_gt5mm']:.2f}; giữ 90 % ảnh chắc nhất: ADF "
+                     f"{s['adf_at_coverage_90']:.2f} mm, giữ 80 %: {s['adf_at_coverage_80']:.2f} mm")  # fmt: skip
     return "\n".join(lines)
 
 
@@ -156,6 +193,27 @@ def worst_cases(df, _h, raw: Path, k: int = 6):
     return fig
 
 
+def uncertainty(df, _h, _r):
+    if "hc_std_mm" not in df or df.hc_std_mm.isna().all():
+        raise FileNotFoundError("no hc_std_mm column (predict.uncertainty is off)")
+    d = df.dropna(subset=["hc_std_mm"])
+    cov, risk = risk_coverage(d)
+    fig, ax = plt.subplots(1, 2, figsize=(10, 4))
+    ax[0].scatter(d.hc_std_mm, d.adf_mm, s=8, c=d.trimester.map(TRI_COLORS))
+    if (d.hc_std_mm > 0).all():
+        ax[0].set_xscale("log")
+    ax[0].set(xlabel="độ lệch chuẩn HC giữa các thành viên (mm)",
+              ylabel="sai số tuyệt đối HC (mm)",
+              title=f"Spearman {uncertainty_summary(d)['unc_spearman']:+.2f}")  # fmt: skip
+    ax[1].plot(cov * 100, risk, lw=2)
+    ax[1].axhline(d.adf_mm.mean(), color="0.5", ls="--", lw=1, label="giữ tất cả")
+    ax[1].set(xlabel="% ảnh mô hình tự đo (còn lại chuyển người đo)",
+              ylabel="ADF của các ảnh mô hình tự đo (mm)", title="Risk–coverage")  # fmt: skip
+    ax[1].invert_xaxis()
+    ax[1].legend(frameon=False)
+    return fig
+
+
 FIGURES = {"hc_scatter": hc_scatter, "bland_altman": bland_altman,
            "error_by_trimester": error_by_trimester, "training_curves": training_curves,
-           "worst_cases": worst_cases}  # fmt: skip
+           "worst_cases": worst_cases, "uncertainty": uncertainty}  # fmt: skip

@@ -47,6 +47,8 @@ Không cho hai phiên chạy **cùng một fold** cùng lúc: hai bên sẽ ghi 
 
 ## Đổi cấu hình
 
+**Thí nghiệm cải tiến:** đặt `CONFIG_NAME` ở ô 1, ví dụ `"unet_r34_psw"`. Danh sách và lý do: [DE_XUAT_CAI_TIEN.md](DE_XUAT_CAI_TIEN.md). Mỗi thí nghiệm ghi vào `dl_runs/<CONFIG_NAME>/` riêng, không ghi đè baseline.
+
 Thêm vào `OVERRIDES`, ví dụ `["train.epochs=40"]` hoặc `["input.width=384", "input.height=256"]`. Danh sách khóa nằm trong `configs/dl/unet_r34.yaml`.
 
 **Đổi cả `RUN_NAME`** khi đổi cấu hình. Nếu không, các fold đã train theo cấu hình cũ sẽ bị coi là xong.

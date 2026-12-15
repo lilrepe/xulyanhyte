@@ -2,6 +2,13 @@
 
 Geometric: horizontal flip, rotation, scaling and translation, applied identically to image
 and mask with one affine warp. Intensity (image only): brightness, contrast, gamma, noise.
+
+Ultrasound-specific options, off by default (docs/DE_XUAT_CAI_TIEN.md, section 2):
+- ``shadow_p``: with this probability, darken a wedge that starts below the probe (top centre)
+  and widens with depth, like the acoustic shadow behind bone. The head boundary under it
+  fades, as in the hard trimester-1 and spine-shadow cases.
+- ``speckle_std``: multiplicative noise, the statistics of speckle, instead of additive noise.
+With both at 0 no extra random numbers are drawn, so the batches of older runs are unchanged.
 """
 
 from __future__ import annotations
@@ -16,8 +23,31 @@ def _uniform(n: int, lo: float, hi: float, device, gen) -> torch.Tensor:
     return torch.rand(n, device=device, generator=gen) * (hi - lo) + lo
 
 
-def augment(img: torch.Tensor, mask: torch.Tensor, cfg, gen: torch.Generator | None = None):
-    """img, mask: (B, 1, H, W) float in [0, 1]. Returns augmented copies."""
+def acoustic_shadow(img: torch.Tensor, cfg, gen) -> torch.Tensor:
+    b, _, h, w = img.shape
+    dev = img.device
+    on = (torch.rand(b, device=dev, generator=gen) < cfg.shadow_p).float().view(b, 1, 1, 1)
+    deg = math.pi / 180
+    centre = _uniform(b, -35, 35, dev, gen).view(b, 1, 1) * deg  # direction from vertical
+    half = _uniform(b, 2, 7, dev, gen).view(b, 1, 1) * deg  # half width of the wedge
+    start = _uniform(b, 0.2, 0.7, dev, gen).view(b, 1, 1) * h  # depth where the shadow starts
+    keep = _uniform(b, 0.15, 0.5, dev, gen).view(b, 1, 1, 1)  # intensity left in the shadow
+    ys = torch.arange(h, device=dev, dtype=img.dtype).view(1, h, 1)
+    xs = torch.arange(w, device=dev, dtype=img.dtype).view(1, 1, w)
+    apex_y = -0.1 * h
+    ang = torch.atan2(xs - w / 2, ys - apex_y)  # 0 = straight down from the probe
+    depth = ys - apex_y
+    soft_edge = torch.sigmoid((half - (ang - centre).abs()) / deg)  # 1 degree soft border
+    soft_start = torch.sigmoid((depth - start) / (0.02 * h))
+    shade = (soft_edge * soft_start).unsqueeze(1)
+    return img * (1 - on * shade * (1 - keep))
+
+
+def augment(img: torch.Tensor, mask: torch.Tensor, cfg, gen: torch.Generator | None = None,
+            return_zoom: bool = False):  # fmt: skip
+    """img, mask: (B, 1, H, W) float in [0, 1]. Returns augmented copies, and with
+    ``return_zoom`` also the (B,) zoom factor (content is enlarged by it, so mm per pixel of
+    the output is mm per pixel of the input divided by it)."""
     b, _, h, w = img.shape
     dev = img.device
     ang = _uniform(b, -cfg.rotate_deg, cfg.rotate_deg, dev, gen) * math.pi / 180
@@ -46,4 +76,10 @@ def augment(img: torch.Tensor, mask: torch.Tensor, cfg, gen: torch.Generator | N
     img = ((img - mean) * contrast + mean + bright).clamp(0, 1) ** gamma
     if cfg.noise_std > 0:
         img = img + torch.randn(img.shape, device=dev, generator=gen) * cfg.noise_std
+    if getattr(cfg, "speckle_std", 0) > 0:
+        img = img * (1 + torch.randn(img.shape, device=dev, generator=gen) * cfg.speckle_std)
+    if getattr(cfg, "shadow_p", 0) > 0:
+        img = acoustic_shadow(img, cfg, gen)
+    if return_zoom:
+        return img.clamp(0, 1), mask.clamp(0, 1), zoom
     return img.clamp(0, 1), mask.clamp(0, 1)

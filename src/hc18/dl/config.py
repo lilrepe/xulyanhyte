@@ -42,10 +42,40 @@ def apply_overrides(cfg: dict, overrides: list[str]) -> dict:
     return cfg
 
 
-def load_config(path: str | Path, overrides: list[str] | None = None) -> Cfg:
+def deep_merge(base: dict, extra: dict) -> dict:
+    out = copy.deepcopy(base)
+    for k, v in extra.items():
+        out[k] = (
+            deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+        )
+    return out
+
+
+def read_yaml(path: str | Path) -> dict:
+    """Read a config; ``extends: other.yaml`` (relative to this file) loads that file first and
+    overlays this one on it, so an experiment file lists only what it changes. An experiment
+    file may only set keys that exist in its base, so a typo cannot add a silent no-op key."""
+    path = Path(path)
     with open(path, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
-    return _wrap(apply_overrides(cfg, overrides or []))
+        cfg = yaml.safe_load(f) or {}
+    parent = cfg.pop("extends", None)
+    if parent is None:
+        return cfg
+    base = read_yaml(path.parent / parent)
+    _check_known(base, cfg, path.name)
+    return deep_merge(base, cfg)
+
+
+def _check_known(base: dict, extra: dict, where: str, prefix: str = "") -> None:
+    for k, v in extra.items():
+        if k not in base:
+            raise KeyError(f"{where}: unknown config key '{prefix}{k}' (not in the base config)")
+        if isinstance(v, dict) and isinstance(base[k], dict):
+            _check_known(base[k], v, where, f"{prefix}{k}.")
+
+
+def load_config(path: str | Path, overrides: list[str] | None = None) -> Cfg:
+    return _wrap(apply_overrides(read_yaml(path), overrides or []))
 
 
 def _wrap(d: Any) -> Any:

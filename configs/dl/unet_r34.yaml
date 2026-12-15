@@ -12,6 +12,10 @@ model:
   encoder: resnet34
   pretrained: true # ImageNet weights from torchvision (downloaded once, ~85 MB)
   decoder_channels: [256, 128, 64, 32, 16]
+  # Options of docs/DE_XUAT_CAI_TIEN.md, all off here so this file stays the baseline.
+  aux_levelset: false # 2nd output channel for loss.levelset_weight
+  coordconv: false # x, y coordinate channels at the input
+  film_ps: false # FiLM at the bottleneck from log(mm per pixel)
 
 train:
   epochs: 60
@@ -25,6 +29,17 @@ train:
   # The weights after the last epoch are used. No early stopping or checkpoint selection on
   # the validation fold, so the out-of-fold error stays an honest estimate.
 
+loss: # base: BCE + (1 - soft Dice), per image. Extra terms: docs/DE_XUAT_CAI_TIEN.md section 3
+  ps_weight: false # weight each image by its mm per pixel (HC error is in mm)
+  hc_weight: 0.0 # |HC(soft moments of the prediction) - HC(target)| in mm
+  hc_beta_mm: 1.0 # smooth-L1 knee
+  hc_scale_mm: 10.0 # the HC term is divided by this
+  ellipse_weight: 0.0 # 1 - Dice(rendered moment ellipse of the prediction, target)
+  ellipse_tau_px: 1.0 # edge width of the rendered ellipse
+  shape_start_epoch: 5 # HC and ellipse terms start here (moments of an untrained map are noise)
+  levelset_weight: 0.0 # L1 on tanh(signed distance / scale); needs model.aux_levelset
+  levelset_scale_px: 10.0
+
 augment:
   hflip: 0.5
   rotate_deg: 20
@@ -34,10 +49,17 @@ augment:
   contrast: [0.8, 1.2]
   gamma: [0.7, 1.4]
   noise_std: 0.02
+  speckle_std: 0.0 # multiplicative noise
+  shadow_p: 0.0 # probability of a simulated acoustic shadow (dark wedge from the probe)
 
 predict:
   tta_hflip: true
   threshold: 0.5
+  # Uncertainty (section 5 of the proposal): spread of the HC over the members (models, flips,
+  # and the same models on inputs shifted by these pixels). The shifted members are not
+  # averaged into the prediction, so the measurement does not change. Adds hc_std_mm columns.
+  uncertainty: false
+  uncertainty_shifts: [8, 16]
 
 measure: # step 4 of the proposal: checks on the moment-fitted ellipse
   ratio_min: 0.6 # b/a, reference labels lie in 0.66-0.96

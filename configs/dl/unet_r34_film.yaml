@@ -1,0 +1,8 @@
+# E5: baseline + CoordConv + FiLM conditioned on the pixel size (zoom).
+extends: unet_r34.yaml
+run_name: unet_r34_film
+model:
+  coordconv: true
+  film_ps: true
+predict:
+  uncertainty: true

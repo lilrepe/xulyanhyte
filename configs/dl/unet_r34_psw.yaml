@@ -1,0 +1,7 @@
+# E1 (docs/DE_XUAT_CAI_TIEN.md): baseline + loss weighted by mm per pixel.
+extends: unet_r34.yaml
+run_name: unet_r34_psw
+loss:
+  ps_weight: true
+predict:
+  uncertainty: true
