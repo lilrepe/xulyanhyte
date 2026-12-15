@@ -22,6 +22,8 @@ CLAUDE.local.md
 /reports/figures/
 /reports/tables/
 /reports/submissions/
+/reports/logs/
+/reports/*.zip
 /outputs/
 /multirun/
 *.zip

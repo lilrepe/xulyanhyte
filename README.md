@@ -68,7 +68,10 @@ bash scripts/download_data.sh        # HC18 từ Zenodo vào data/raw, có kiể
 bash scripts/dl_smoke.sh             # chạy thử 2 phút, kể cả trên CPU
 bash scripts/dl.sh all               # train 5 fold + báo cáo + file nộp test
 bash scripts/dl.sh all --config unet_r34_psw   # một thí nghiệm cải tiến (docs/DE_XUAT_CAI_TIEN.md)
+bash scripts/dl_ablation.sh          # cả ablation study (8 run) + bảng so sánh + reports/ablation_results.zip
 ```
+
+Hướng dẫn từng bước cho người chạy hộ trên máy trạm: [docs/HUONG_DAN_MAY_TRAM.md](docs/HUONG_DAN_MAY_TRAM.md).
 
 Trên Colab, chọn thí nghiệm bằng biến `CONFIG_NAME` ở ô 1 của notebook.
 

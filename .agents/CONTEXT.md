@@ -247,3 +247,15 @@ Checked in a cloud container (not the laptop): ruff clean; 35 tests pass, 2 skip
 
 Open (user): run E1–E6 on Colab (`CONFIG_NAME`), fill the table in `docs/DE_XUAT_CAI_TIEN.md` section 8.3, then keep what helps in `unet_r34_full.yaml`.
 
+### 2026-12-15 16:30 — Opus 5.5 low — status
+
+User request: a way for a friend to run the whole ablation study on a GPU workstation.
+
+Added `scripts/dl_ablation.sh` (GPU check, download if missing, cache, the 8 runs with `predict.uncertainty=true` and per-run logs in `reports/logs/`, continue past a failed run, then the table and `reports/ablation_results.zip`; `DL_OVERRIDES` for every run, `HC18_*_DIR` respected), `src/hc18/dl/ablation.py` (`python -m hc18.dl.ablation`: per-run summary plus paired delta ADF vs the baseline on the same images, exam-bootstrap CI95, Wilcoxon p; writes `reports/tables/ablation.{csv,md}`), `docs/HUONG_DAN_MAY_TRAM.md` (step-by-step guide in Vietnamese for the person running it). `.gitignore`: `reports/logs/`, `reports/*.zip`.
+
+Fixed a pre-existing bug in `dl/measure.py`: the RANSAC refit was never checked, and on a garbage outline it returned a needle ellipse (1.2e6 x 1.5 px, HC 1.4e6 mm) that ruined a run's mean ADF. It is now kept only if its HC is in `measure.hc_range_mm` and its centre is inside the image; otherwise the moment ellipse is kept (`moments_unchecked`, flagged). Valid RANSAC refits are unchanged. Notebook rebuilt.
+
+Checked in a cloud container: 37 tests pass (2 skipped), 2 new; the whole `dl_ablation.sh` ran on a fake HC18 set (40 train images with real names, outline labels, one odd size, 6 test images; CPU, 192x128, 1 epoch): 8 runs, table, zip; a second run skipped all 40 trained folds.
+
+Open (user): send `docs/HUONG_DAN_MAY_TRAM.md` to the friend; the baseline is retrained there, compare against that one rather than the Colab 1.87 mm.
+

@@ -1,4 +1,5 @@
 import math
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -251,3 +252,50 @@ def test_auroc_and_risk_coverage():
     df = pd.DataFrame({"hc_std_mm": np.arange(1, 11) / 10, "adf_mm": [1.0] * 8 + [9.0] * 2})
     s = uncertainty_summary(df)
     assert s["unc_auroc_gt5mm"] == 1.0 and s["adf_at_coverage_80"] < df.adf_mm.mean()
+
+
+def test_ablation_table_pairs_images_with_the_baseline(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from hc18.dl.ablation import build_table, to_markdown, zip_results
+
+    tables = tmp_path / "tables"
+    tables.mkdir()
+    rng = np.random.default_rng(0)
+    names = [f"{i:03d}_HC.png" for i in range(40)]
+    base_adf = rng.uniform(0.5, 4, 40)
+    for run, adf in (("base", base_adf), ("better", base_adf - 0.5)):
+        pd.DataFrame({"filename": names, "group": [n[:3] for n in names], "adf_mm": adf}).to_csv(
+            tables / f"{run}_per_image.csv", index=False
+        )
+        s = {"n": 40, "adf_mean": float(adf.mean()), "adf_std": 1.0, "adf_median": 1.0,
+             "failure_rate": 0.0, "dice_mean": 0.98, "t1_adf_mean": 1.0}  # fmt: skip
+        (tables / f"{run}_summary.json").write_text(json.dumps(s), encoding="utf-8")
+    (tmp_path / "figures" / "better").mkdir(parents=True)
+    (tmp_path / "figures" / "better" / "a.png").write_bytes(b"x")
+    (tmp_path / "figures" / "other").mkdir()
+    (tmp_path / "figures" / "other" / "b.png").write_bytes(b"x")
+
+    df = build_table(tables, ["base", "better", "missing"], "base")
+    assert list(df.run) == ["base", "better"]
+    r = df.set_index("run").loc["better"]
+    assert abs(r.delta_adf + 0.5) < 1e-9 and r.delta_ci95_high < 0 and r.better_images == 1.0
+    assert "mốc so sánh" in to_markdown(df, "base")
+    with zipfile.ZipFile(zip_results(tmp_path, ["base", "better"], tmp_path / "r.zip")) as z:
+        names_in_zip = set(z.namelist())
+    assert "figures/better/a.png" in names_in_zip and "figures/other/b.png" not in names_in_zip
+
+
+def test_absurd_ransac_refit_is_rejected(monkeypatch):
+    """A needle ellipse from RANSAC (seen on an untrained network) must not become the answer."""
+    import hc18.dl.measure as meas
+
+    monkeypatch.setattr(meas, "fit_ransac",
+                        lambda pts, threshold: (Ellipse(400, 270, 1.2e6, 1.0, 0.0), None))  # fmt: skip
+    prob = ellipse_mask(GT, (540, 800)).astype(np.float32)
+    prob[200:330, 600:720] = 1.0  # fails region_dice, so RANSAC runs
+    m = meas.measure(prob, 0.12, MEASURE)
+    assert m.method == "moments_unchecked" and m.review
+    assert hc_mm(m.ellipse, 0.12) < 400

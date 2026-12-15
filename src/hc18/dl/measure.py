@@ -6,6 +6,10 @@
 3. Checks: b/a, HC range, Dice(region, ellipse), region touching the image border.
    If one fails, refit with RANSAC on the region outline, leaving out points on the border,
    and flag the image for review. No region at all: a circle of ``fallback_hc_mm``.
+4. The RANSAC ellipse is kept only if its HC is in ``hc_range_mm`` and its centre lies in the
+   image. On a garbage outline RANSAC can return a needle ellipse (1.2 million x 1.5 px seen on
+   an untrained network), which would wreck the mean ADF of a whole run; then the moment
+   ellipse, which always lies within the image, is kept and the image is flagged.
 """
 
 from __future__ import annotations
@@ -81,6 +85,13 @@ def failed_checks(e: Ellipse, region: np.ndarray, mm_per_px: float, cfg) -> tupl
     return failed, d
 
 
+def plausible(e: Ellipse, shape: tuple[int, int], mm_per_px: float, cfg) -> bool:
+    """HC in the allowed range and centre inside the image."""
+    hc = ramanujan_perimeter(e.a, e.b) * mm_per_px
+    inside = 0 <= e.cx <= shape[1] - 1 and 0 <= e.cy <= shape[0] - 1
+    return bool(cfg.hc_range_mm[0] <= hc <= cfg.hc_range_mm[1] and inside)
+
+
 def fallback(shape: tuple[int, int], mm_per_px: float, hc_mm: float) -> Ellipse:
     r = hc_mm / (2 * math.pi) / mm_per_px
     return Ellipse((shape[1] - 1) / 2, (shape[0] - 1) / 2, r, r, 0.0)
@@ -98,7 +109,7 @@ def measure(prob: np.ndarray, mm_per_px: float, cfg, threshold: float = 0.5) -> 
     if not failed:
         return Measurement(e, "moments", [], d)
     refit, inliers = fit_ransac(outline_points(region), threshold=cfg.ransac_threshold_px)
-    if refit is None or refit.b < 1:
+    if refit is None or refit.b < 1 or not plausible(refit, region.shape, mm_per_px, cfg):
         return Measurement(e, "moments_unchecked", failed, d)
     # Outline pixel centres lie half a pixel inside the region's edge.
     refit = Ellipse(refit.cx, refit.cy, refit.a + 0.5, refit.b + 0.5, refit.theta)

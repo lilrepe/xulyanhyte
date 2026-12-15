@@ -244,7 +244,17 @@ lượt chạy mạng.
 **Colab:** mở `notebooks/hc18_dl_colab.ipynb`, ở ô 1 đặt `CONFIG_NAME = "unet_r34_psw"` (hoặc tên khác trong bảng
 mục 1), rồi **Run all**. Kết quả của mỗi thí nghiệm nằm ở `dl_runs/<CONFIG_NAME>/` và `dl_reports/`, không ghi đè baseline.
 
-**Máy có GPU (local):**
+**Máy có GPU (local), chạy cả ablation study bằng một lệnh:**
+
+```bash
+bash scripts/dl_ablation.sh
+```
+
+Lệnh này chạy lần lượt 8 run (baseline trước, đều bật độ bất định), rồi tạo `reports/tables/ablation.md`
+(Δ ADF so với baseline trên cùng từng ảnh, CI95 bootstrap theo mã khám, p Wilcoxon) và `reports/ablation_results.zip`.
+Hướng dẫn cho người chạy hộ: [HUONG_DAN_MAY_TRAM.md](HUONG_DAN_MAY_TRAM.md).
+
+Chạy riêng một thí nghiệm:
 
 ```bash
 bash scripts/dl.sh all --config unet_r34_psw
@@ -284,9 +294,11 @@ flowchart LR
 
 - Cùng `configs/splits/folds_v1.csv` và cùng seed, nên mỗi ảnh được dự đoán bởi mô hình cùng fold ở mọi thí nghiệm.
 - Không chọn checkpoint theo fold kiểm định (code đã dùng trọng số epoch cuối).
-- **So sánh theo cặp ảnh:** ghép `reports/tables/<run>_per_image.csv` của hai run theo `filename`, rồi so sánh
-  hiệu `adf_mm` bằng bootstrap theo `group` (mã khám) hoặc kiểm định Wilcoxon. Khác biệt khoảng 0,05 mm có thể chỉ
-  là nhiễu do seed.
+- **So sánh theo cặp ảnh:** `python -m hc18.dl.ablation` (được `dl_ablation.sh` gọi ở cuối) ghép
+  `<run>_per_image.csv` với baseline theo `filename`, tính hiệu `adf_mm` trên cùng từng ảnh, CI95 bootstrap theo
+  `group` (mã khám) và p Wilcoxon. Khác biệt khoảng 0,05 mm có thể chỉ là nhiễu do seed.
+- **Baseline phải train trên cùng máy:** khác GPU thì kết quả có thể lệch một chút, nên `dl_ablation.sh` train lại
+  cả `unet_r34`.
 - Báo cáo đủ các chỉ số: ADF (trung bình, trung vị, P95), DF, Dice, HD, % ảnh sai trên 10 mm, ADF theo T1/T2/T3,
   và các chỉ số bất định (mục 6).
 
@@ -305,8 +317,14 @@ Bảng để điền sau khi chạy:
 
 ## 9. Các kiểm tra đã làm
 
-- **35 unit test pass, 2 bị bỏ qua** (môi trường kiểm tra không có dữ liệu HC18 và scikit-learn), gồm 12 test mới
-  trong `tests/test_dl.py`. `ruff check` sạch. Các test chứng minh khi tắt hết tuỳ chọn thì
+- **37 unit test pass, 2 bị bỏ qua** (môi trường kiểm tra không có dữ liệu HC18 và scikit-learn), gồm 14 test mới
+  trong `tests/test_dl.py`. `ruff check` sạch.
+- **Chạy thử nguyên `scripts/dl_ablation.sh`** trên bộ HC18 giả (40 ảnh train có tên thật, nhãn chỉ có viền, 1 ảnh
+  khác cỡ, 6 ảnh test; CPU, ảnh 192×128, 1 epoch): đủ 8 run, bảng ablation, file zip. Chạy lại thì bỏ qua đủ 40 fold
+  đã train.
+- **Lỗi có sẵn đã sửa** trong `measure.py`: RANSAC có thể trả về elip vô lý (1,2 triệu × 1,5 px, HC hàng chục mét) mà
+  không bị kiểm tra. Giờ elip RANSAC chỉ được nhận nếu HC nằm trong `hc_range_mm` và tâm nằm trong ảnh; nếu không thì
+  giữ elip moment và gắn cờ cần xem lại. Các ca RANSAC hợp lệ không bị ảnh hưởng. Các test chứng minh khi tắt hết tuỳ chọn thì
   hành vi giống hệt bản cũ:
   - loss mặc định bằng đúng BCE + Dice cũ;
   - augmentation giữ nguyên chuỗi số ngẫu nhiên;
@@ -333,5 +351,6 @@ Bảng để điền sau khi chạy:
 | `extends:` trong config, kiểm tra khoá lạ | `src/hc18/dl/config.py` |
 | `--config <tên>` | `src/hc18/dl/__main__.py` |
 | Config thí nghiệm | `configs/dl/unet_r34_*.yaml` |
+| Chạy cả ablation, bảng so sánh | `scripts/dl_ablation.sh`, `src/hc18/dl/ablation.py` |
 | Notebook Colab (sinh tự động) | `scripts/build_colab_notebook.py` → `notebooks/hc18_dl_colab.ipynb` |
 | Test | `tests/test_dl.py` |
