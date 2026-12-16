@@ -259,3 +259,13 @@ Checked in a cloud container: 37 tests pass (2 skipped), 2 new; the whole `dl_ab
 
 Open (user): send `docs/HUONG_DAN_MAY_TRAM.md` to the friend; the baseline is retrained there, compare against that one rather than the Colab 1.87 mm.
 
+### 2026-12-16 17:00 — Opus 5.5 — status
+
+User request: weekly report slides; the first version (10 slides, results only) was rejected for not explaining the model. Rewrote `docs/SLIDES_TUAN_2026-12-16.html` (Vietnamese, 31 slides, self-contained; arrow keys, F for full screen, Ctrl+P gives a 31-page PDF): preprocessing and why, encoder choice, architecture, encoder and decoder layer by layer with sizes and reasons, receptive field vs head size, channel widths vs cost, skips, blocks, training settings, measurement, results, comparison with other models, which choices are proven and which are not, E1-E7 (not trained), Q&A.
+
+New measurements (no training), only in the slides so far:
+- Outer skull edge slope left after resizing or filtering, median over 999 training images (all / trimester 3): 512 px wide 93 / 85 %, 256 px 79 / 64 %, median 5x5 96 / 87 %, Gauss sigma 2 75 / 57 %. Speckle (local 7x7 std inside the head) left: median 86 %, Gauss 71 %.
+- GMAC per image: 5.9 at 256x192, 21.5 at 512x352, 51.9 at 800x544. ResNet-34 theoretical receptive field 59 / 179 / 547 / 899 px (layers 1-4) vs head long axis median 296, max 424 px at network resolution.
+- ADF as a uniform radius error in network pixels: 1.9 / 1.3 / 1.5 (T1 / T2 / T3); one network pixel is 0.80 / 1.32 / 2.22 mm of HC.
+
+A test that cut each skip connection of the trained fold-0 network was started on the laptop's CPU and stopped before it gave results (too slow here, and against the no-long-model-runs rule). Run it on Colab if wanted. Committed and pushed to `main`.
